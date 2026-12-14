@@ -31,6 +31,7 @@ jobs:
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
         with:
+          version: 12.29.0
           run_install: false
 
       - name: Set up Node.js
@@ -40,7 +41,7 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: node tools/ci-install.mjs
 
       - name: Lint and formatting
         run: pnpm lint

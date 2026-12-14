@@ -16,3 +16,10 @@ node tools/scaffold-packages.mjs --force
 The package map lives in the script. A new package also needs an entry in the
 root `tsconfig.json`, the architecture test and an ADR if it changes the
 dependency direction.
+
+## ci-install.mjs
+
+Runs `pnpm install --frozen-lockfile` in CI. It streams the output and, when the
+install fails, publishes the last lines in the job summary and a GitHub
+annotation. This keeps an install failure diagnosable without access to the raw
+job log.
