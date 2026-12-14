@@ -1,6 +1,3 @@
-/**
- * Input.
- *
- * Reserved for Phase 1. See docs/ROADMAP.md.
- */
-export {};
+export { InputMap, InputMapError } from './input-map';
+export { InputState } from './input-state';
+export { attachKeyboard, type KeyboardInput, type KeyboardOptions } from './keyboard';

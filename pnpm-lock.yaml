@@ -323,7 +323,11 @@ importers:
 
   packages/exporters: {}
 
-  packages/input: {}
+  packages/input:
+    dependencies:
+      '@faisca/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/physics: {}
 
