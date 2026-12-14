@@ -59,8 +59,17 @@ on the Lighthouse audit. Editor cold start measured 0.62–0.89 s on the named
 hardware, below the 3 s target. Offline reload and PWA installation are not
 available yet; editing works with the network disabled after the app has loaded.
 
+**Post-acceptance expansion (2026-12-14):** format v2 adds object kinds (sprite,
+player, text, tilemap, sound, API, control, group) and typed properties for
+scenes, layers and object types, with an automatic v1→v2 migration. Logical
+types are visible as placeholders but are not drawn in the preview. Event
+sheets, sprite animation editing and tile painting remain planned and do not
+claim to work yet.
+
 - [Phase 2 report](docs/reports/phase-2.md)
+- [Object kinds and typed properties report](docs/reports/object-kinds-expansion.md)
 - [ADR-0009](docs/adr/0009-phase-2-project-document.md)
+- [ADR-0010](docs/adr/0010-object-kinds-and-properties.md)
 - [Metrics](docs/metrics.md)
 
 ## Phase 3 — Blocks and compiler

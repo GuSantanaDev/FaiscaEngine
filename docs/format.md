@@ -1,9 +1,10 @@
 # Project format
 
-**Status:** format v1 implemented in Phase 2 by `@faisca/project`. The browser
-editor stores a canonical single document. The directory working copy from
-ADR-0005 is still the target for the CLI and desktop apps; see
-[ADR-0009](adr/0009-phase-2-project-document.md).
+**Status:** format v2 implemented by `@faisca/project`, with an automatic v1
+migration. The browser editor stores a canonical single document. The directory
+working copy from ADR-0005 is still the target for the CLI and desktop apps; see
+[ADR-0009](adr/0009-phase-2-project-document.md) and
+[ADR-0010](adr/0010-object-kinds-and-properties.md).
 
 ## Goals
 
@@ -16,19 +17,27 @@ ADR-0005 is still the target for the CLI and desktop apps; see
   dry-run option when migrations exist.
 - The same model is read by the editor, CLI, exporters and tests.
 
-## Phase 2 document
+## Current document
 
 The shipped file is one JSON document with this shape:
 
 ```json
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "objects": {
     "obj_0190f3d1-7c2a-7a5e-9d3f-1a2b3c4d5e6f": {
       "color": "#ff9a62",
       "height": 96,
       "id": "obj_0190f3d1-7c2a-7a5e-9d3f-1a2b3c4d5e6f",
-      "name": "Rectangle",
+      "kind": "sprite",
+      "name": "Sprite",
+      "opacity": 1,
+      "properties": {
+        "blend": "normal",
+        "originX": 0.5,
+        "originY": 0.5,
+        "pixelSnap": true
+      },
       "width": 96
     }
   },
@@ -54,7 +63,7 @@ The shipped file is one JSON document with this shape:
           "layerId": "lay_0190f3c3-7a5e-7c2a-9d3f-1a2b3c4d5e6f",
           "name": "Object 1",
           "objectId": "obj_0190f3d1-7c2a-7a5e-9d3f-1a2b3c4d5e6f",
-          "overrides": { "color": "#123456" },
+          "overrides": { "color": "#123456", "opacity": 0.8 },
           "visible": true,
           "x": 592,
           "y": 312,
@@ -66,11 +75,23 @@ The shipped file is one JSON document with this shape:
           "id": "lay_0190f3c3-7a5e-7c2a-9d3f-1a2b3c4d5e6f",
           "locked": false,
           "name": "Layer 1",
+          "properties": {
+            "blend": "normal",
+            "opacity": 1,
+            "parallaxX": 1,
+            "parallaxY": 1,
+            "tint": "#ffffff"
+          },
           "visible": true,
           "z": 0
         }
       ],
-      "name": "Scene 1"
+      "name": "Scene 1",
+      "properties": {
+        "description": "",
+        "gravityX": 0,
+        "gravityY": 980
+      }
     }
   }
 }
@@ -80,7 +101,7 @@ The example is illustrative; IDs are real UUIDv7 values in generated files.
 
 ### Project metadata
 
-- `formatVersion`: integer `1` for this schema. It lives at the document root
+- `formatVersion`: integer `2` for this schema. It lives at the document root
   because a migration applies to the whole document.
 - `project.id`: `prj_` ID.
 - `project.name`: non-empty string.
@@ -97,26 +118,50 @@ The example is illustrative; IDs are real UUIDv7 values in generated files.
 
 - One `scn_` record per declared scene. `id` matches the record key.
 - `name`: non-empty string.
+- `properties`: typed scene properties. v2 exposes `gravityX`, `gravityY` and
+  `description`; values are validated against the shared catalog.
 - `layers`: at least one layer, ordered back-to-front by `z`.
-- A layer has a `lay_` ID, a non-empty name, `visible`, `locked` and a finite
-  `z`. The layer ID is unique in the document.
-- `instances`: drawable instances in this scene. An instance has an `ins_` ID, a
-  non-empty name, an `objectId` declared in `project.objects`, a `layerId` that
-  belongs to this scene, finite `x`, `y` and `z`, and a `visible` flag.
-- `overrides` is optional. It may override `width`, `height` and `color`.
-  Overridden dimensions are positive finite numbers; a color is `#rrggbb`.
-  Unspecified fields come from the shared object definition.
+- A layer has a `lay_` ID, a non-empty name, `visible`, `locked`, a finite `z`
+  and typed `properties`: `opacity`, `parallaxX`, `parallaxY`, `tint` and
+  `blend`. The layer ID is unique in the document.
+- `instances`: drawable and logical instances in this scene. An instance has an
+  `ins_` ID, a non-empty name, an `objectId` declared in `project.objects`, a
+  `layerId` that belongs to this scene, finite `x`, `y` and `z`, and a `visible`
+  flag.
+- `overrides` is optional. It may override `width`, `height`, `color` and
+  `opacity`. Overridden dimensions are positive finite numbers; a color is
+  `#rrggbb`; opacity is between 0 and 1. Unspecified fields come from the shared
+  object definition.
 - Rendering resolves overrides, filters hidden instances and hidden layers, and
   sorts by layer `z`, instance `z`, then declaration order. The sort is stable
-  and deterministic.
+  and deterministic. Layer opacity and tint are applied by the preview; sound,
+  API, control and group definitions are logical and are not drawn.
 
 ### Object definitions
 
 - One `obj_` record per declared object definition. `id` matches the key.
 - Shared `width` and `height` are positive finite numbers; `color` is
-  `#rrggbb`.
+  `#rrggbb`; `opacity` is between 0 and 1.
+- `kind` is one of `sprite`, `player`, `text`, `tilemap`, `sound`, `api`,
+  `control` or `group`. The kind chooses the property catalog and whether the
+  type is renderable. The kind is fixed after creation; duplicate the type to
+  start from another kind.
+- `properties` is a typed bag. Format v2 requires exactly the catalog keys for
+  the kind: no missing or unknown keys. Numbers are finite and inside the
+  catalog range; colors are `#rrggbb`; URLs are empty or `http(s)`; enums use
+  the catalog values. The catalog lives in `@faisca/project`.
 - Instances reference definitions instead of copying them. Deleting an object
-  definition that is still used is rejected.
+  definition that is still used is rejected, as is deleting the last type.
+
+### Migration from v1
+
+- v1 had no `kind`, `opacity` or property bags. The v1→v2 migration maps every
+  object to `kind: "sprite"`, `opacity: 1` and the sprite property defaults;
+  every scene and layer receives its catalog defaults.
+- Migration is pure and runs before validation. Two migrations of the same v1
+  text produce byte-identical v2 canonical JSON. A v1 fixture and the migration
+  are covered by tests.
+- v0 and future versions remain unsupported with a clear error.
 
 ## Identifiers
 
@@ -198,7 +243,7 @@ is the phase's interchange and recovery format.
   JavaScript is a build artifact.
 - Scripts are text files. The editor never overwrites a script block.
 
-Assets, logic and scripts are not in schema v1. Their fields arrive with the
+Assets, logic and scripts are not in schema v2. Their fields arrive with the
 phases that implement them; compatibility or a migration is decided then.
 
 ## Versioning and migrations
@@ -212,8 +257,8 @@ phases that implement them; compatibility or a migration is decided then.
 - A project newer than the editor is rejected with a clear message. Read-only
   opening is a later desktop/CLI feature.
 - Compatibility changes (new optional fields) do not require a migration.
-- v1 is the first schema. There are no older versions to migrate yet; v0 files
-  are not accepted.
+- v1 is migrated to v2 by the sprite mapping above. v0 is not accepted. v2 is
+  the current schema; there is no v3 yet.
 
 ## Git behavior
 

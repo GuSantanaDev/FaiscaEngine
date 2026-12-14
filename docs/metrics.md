@@ -91,6 +91,23 @@ The cold-start number is the time until the Add object command is interactive in
 a fresh profile against a warm local preview server. It is not a CDN or cold
 network measurement. The 893 ms run is included as a noisy outlier.
 
+## Editor expansion v2
+
+**Date:** 2026-12-14 local time.
+**Scope:** post-Phase 2 object kinds, typed properties, format v2 migration and
+the inspector expansion. Historical Phase 2 numbers above are unchanged.
+
+| Measurement        | Result                                                                                 | Notes                                                         |
+| ------------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Editor bundle      | 214.20 kB JS / 65.30 kB gzip; 44.14 kB CSS / 7.92 kB gzip; 0.84 kB HTML / 0.47 kB gzip | Editor, not a game runtime                                    |
+| Editor total       | 259.18 kB raw / 73.69 kB gzip                                                          | Sum of the three assets                                       |
+| Tests              | 90 passed in 11 files, 3.2 s                                                           | Vitest; includes the v1→v2 migration and property catalogs    |
+| `pnpm check`       | 46.0 s, green                                                                          | Lint, formatting, types, tests and production build           |
+| Object type picker | 8 kinds; focus stays on the trigger and Escape closes it                               | Edge 92 at 1364×700 and in-app Chromium 152                   |
+| Property editing   | Player speed, opacity, sound loop/bus, API URL, tilemap size, scene and layer values   | Autosave inspected as JSON format 2; zero console errors      |
+| Logical preview    | Sound instance kept as a dashed editor placeholder; preview opens without errors       | Manual CDP run; no canvas pixel claim beyond the visual check |
+| Regression         | Phase 2 UI acceptance, focus trap, offline edit, 390 px and 200% checks still pass     | The old default type name assertion was updated to “Sprite”   |
+
 ## Phase 1 measurements
 
 **Date:** 2026-12-13 local time (report generated 2026-12-14T02:02Z).

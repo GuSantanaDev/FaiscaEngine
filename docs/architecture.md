@@ -210,16 +210,22 @@ The Phase 2 editor is a Svelte workspace with a title bar (Editor and Runtime
 tabs), command bar, project tree, layer dock, scene tabs, a ruler viewport with
 selection and dragging, a tabbed inspector and a status bar. The project model,
 validation, canonical JSON and structural operations live in the pure
-`@faisca/project` package. Keyboard users can select objects in the list, nudge
-with arrows (Shift for 10 px), delete with Delete/Backspace and undo with
-Ctrl/Cmd+Z. The same operations are available from the inspector. The preview is
-a focus-trapped modal that closes on Escape and restores focus. Layouts stack
-below 900 CSS px, there is no horizontal overflow at 390 px, and reduced-motion
-preferences disable transitions. Strings live in pt-BR and en catalogs kept in
-parity by a test.
+`@faisca/project` package. Object types are created from a shared catalog
+(sprite, player, text, tilemap, sound, API, control and group) and the inspector
+renders typed properties for project, scene, layer, type and instance selection.
+Logical types stay selectable as dashed placeholders in the scene but are not
+drawn by the preview; layer opacity and tint are applied by both renderers.
+Keyboard users can select objects in the list, nudge with arrows (Shift for
+10 px), delete with Delete/Backspace and undo with Ctrl/Cmd+Z. The same
+operations are available from the inspector. The preview is a focus-trapped
+modal that closes on Escape and restores focus. Layouts stack below 900 CSS px,
+there is no horizontal overflow at 390 px, and reduced-motion preferences
+disable transitions. Strings live in pt-BR and en catalogs kept in parity by a
+test.
 
-The project format is described in [format.md](format.md) and
-[ADR-0009](adr/0009-phase-2-project-document.md).
+The project format is described in [format.md](format.md),
+[ADR-0009](adr/0009-phase-2-project-document.md) and
+[ADR-0010](adr/0010-object-kinds-and-properties.md).
 
 ## Security model
 
@@ -237,6 +243,7 @@ Phase 0 contains the package skeletons, the accessible editor shell, the i18n
 foundation and the architecture tests. Phase 1 implements the fixed loop, the
 object and typed-array ECS, scenes, seeded RNG, keyboard input, camera and the
 WebGL2 instanced renderer, demonstrated by the 10,000-sprite scene. Phase 2 adds
-the pure project model, canonical JSON, validation, scenes, layers, objects,
-inspector, undo/redo, autosave, import/export and the WebGL2 preview. No block
-compiler, gameplay system, asset pipeline or exporter exists yet.
+the pure project model, canonical JSON, validation, scenes, layers, object
+kinds, typed properties, inspector, undo/redo, autosave, import/export and the
+WebGL2 preview. No block compiler, gameplay system, asset pipeline or exporter
+exists yet.

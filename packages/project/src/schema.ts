@@ -1,6 +1,17 @@
 import { createId, isId, type IdPrefix } from './ids';
+import {
+  createPropertyMap,
+  isObjectKind,
+  LAYER_PROPERTY_DESCRIPTORS,
+  OBJECT_KIND_INFO,
+  OBJECT_PROPERTY_DESCRIPTORS,
+  SCENE_PROPERTY_DESCRIPTORS,
+  validatePropertyMap,
+  type ObjectKind,
+  type PropertyMap,
+} from './properties';
 
-export const PROJECT_FORMAT_VERSION = 1;
+export const PROJECT_FORMAT_VERSION = 2;
 export const MIN_RESOLUTION = 16;
 export const MAX_RESOLUTION = 16_384;
 
@@ -28,12 +39,14 @@ export interface Layer {
   visible: boolean;
   locked: boolean;
   z: number;
+  properties: PropertyMap;
 }
 
 export interface InstanceOverrides {
   width?: number;
   height?: number;
   color?: string;
+  opacity?: number;
 }
 
 export interface Instance {
@@ -53,14 +66,18 @@ export interface SceneFile {
   name: string;
   layers: Layer[];
   instances: Instance[];
+  properties: PropertyMap;
 }
 
 export interface ObjectDefinition {
   id: string;
   name: string;
+  kind: ObjectKind;
   width: number;
   height: number;
   color: string;
+  opacity: number;
+  properties: PropertyMap;
 }
 
 export interface ProjectDocument {
@@ -256,9 +273,29 @@ export function validateProject(value: unknown): string[] {
 
       check(object.id === key, `${path}.id`, 'must match the record key');
       check(isNonEmptyString(object.name), `${path}.name`, 'must be a non-empty string');
+      check(isObjectKind(object.kind), `${path}.kind`, 'must be a known object kind');
       check(isPositiveNumber(object.width), `${path}.width`, 'must be positive');
       check(isPositiveNumber(object.height), `${path}.height`, 'must be positive');
       check(isColor(object.color), `${path}.color`, 'must be #rrggbb');
+
+      if (isFiniteNumber(object.opacity)) {
+        check(
+          object.opacity >= 0 && object.opacity <= 1,
+          `${path}.opacity`,
+          'must be between 0 and 1',
+        );
+      } else {
+        issues.push(`${path}.opacity: must be a finite number between 0 and 1`);
+      }
+
+      if (isObjectKind(object.kind)) {
+        validatePropertyMap(
+          object.properties,
+          OBJECT_PROPERTY_DESCRIPTORS[object.kind],
+          `${path}.properties`,
+          issues,
+        );
+      }
     }
 
     for (const id of declaredObjects) {
@@ -285,6 +322,12 @@ export function validateProject(value: unknown): string[] {
 
       check(scene.id === key, `${path}.id`, 'must match the record key');
       check(isNonEmptyString(scene.name), `${path}.name`, 'must be a non-empty string');
+      validatePropertyMap(
+        scene.properties,
+        SCENE_PROPERTY_DESCRIPTORS,
+        `${path}.properties`,
+        issues,
+      );
 
       const layers = Array.isArray(scene.layers) ? scene.layers : [];
       check(Array.isArray(scene.layers), `${path}.layers`, 'must be an array');
@@ -313,6 +356,12 @@ export function validateProject(value: unknown): string[] {
         check(typeof layer.visible === 'boolean', `${layerPath}.visible`, 'must be a boolean');
         check(typeof layer.locked === 'boolean', `${layerPath}.locked`, 'must be a boolean');
         check(isFiniteNumber(layer.z), `${layerPath}.z`, 'must be a finite number');
+        validatePropertyMap(
+          layer.properties,
+          LAYER_PROPERTY_DESCRIPTORS,
+          `${layerPath}.properties`,
+          issues,
+        );
       }
 
       const instances = Array.isArray(scene.instances) ? scene.instances : [];
@@ -383,6 +432,16 @@ export function validateProject(value: unknown): string[] {
             if ('color' in overrides) {
               check(isColor(overrides.color), `${instancePath}.overrides.color`, 'must be #rrggbb');
             }
+
+            if ('opacity' in overrides) {
+              check(
+                isFiniteNumber(overrides.opacity) &&
+                  overrides.opacity >= 0 &&
+                  overrides.opacity <= 1,
+                `${instancePath}.overrides.opacity`,
+                'must be between 0 and 1',
+              );
+            }
           }
         }
       }
@@ -409,6 +468,60 @@ export function assertValidProject(value: unknown): asserts value is ProjectDocu
   }
 }
 
+function migrateV1ToV2(value: UnknownRecord): UnknownRecord {
+  const objects = isRecord(value.objects) ? value.objects : {};
+  const scenes = isRecord(value.scenes) ? value.scenes : {};
+
+  const migratedObjects: UnknownRecord = {};
+
+  for (const [id, object] of Object.entries(objects)) {
+    if (!isRecord(object)) {
+      migratedObjects[id] = object;
+      continue;
+    }
+
+    migratedObjects[id] = {
+      ...object,
+      kind: 'sprite',
+      opacity: 1,
+      properties: createPropertyMap(OBJECT_PROPERTY_DESCRIPTORS.sprite),
+    };
+  }
+
+  const migratedScenes: UnknownRecord = {};
+
+  for (const [id, scene] of Object.entries(scenes)) {
+    if (!isRecord(scene)) {
+      migratedScenes[id] = scene;
+      continue;
+    }
+
+    const layers = Array.isArray(scene.layers) ? scene.layers : [];
+
+    migratedScenes[id] = {
+      ...scene,
+      properties: createPropertyMap(SCENE_PROPERTY_DESCRIPTORS),
+      layers: layers.map((layer) => {
+        if (!isRecord(layer)) {
+          return layer;
+        }
+
+        return {
+          ...layer,
+          properties: createPropertyMap(LAYER_PROPERTY_DESCRIPTORS),
+        };
+      }),
+    };
+  }
+
+  return {
+    ...value,
+    formatVersion: 2,
+    objects: migratedObjects,
+    scenes: migratedScenes,
+  };
+}
+
 export function migrateProject(value: unknown): unknown {
   if (!isRecord(value)) {
     throw new ProjectError('E_INVALID', 'Project must be a JSON object.');
@@ -427,14 +540,27 @@ export function migrateProject(value: unknown): unknown {
     );
   }
 
-  if (version < PROJECT_FORMAT_VERSION) {
+  if (version < 1) {
     throw new ProjectError(
       'E_FORMAT_UNSUPPORTED',
       `No migration is registered from format ${version} to ${PROJECT_FORMAT_VERSION}.`,
     );
   }
 
-  return value;
+  let migrated: UnknownRecord = value;
+
+  if (version === 1) {
+    migrated = migrateV1ToV2(migrated);
+  }
+
+  if (migrated.formatVersion !== PROJECT_FORMAT_VERSION) {
+    throw new ProjectError(
+      'E_FORMAT_UNSUPPORTED',
+      `No migration is registered from format ${value.formatVersion} to ${PROJECT_FORMAT_VERSION}.`,
+    );
+  }
+
+  return migrated;
 }
 
 type CanonicalValue =
@@ -534,9 +660,11 @@ function createDefaultScene(
         visible: true,
         locked: false,
         z: 0,
+        properties: createPropertyMap(LAYER_PROPERTY_DESCRIPTORS),
       },
     ],
     instances: [],
+    properties: createPropertyMap(SCENE_PROPERTY_DESCRIPTORS),
   };
 }
 
@@ -544,12 +672,17 @@ function createDefaultObject(
   idFactory: (prefix: IdPrefix) => string,
   objectName: string,
 ): ObjectDefinition {
+  const info = OBJECT_KIND_INFO.sprite;
+
   return {
     id: idFactory('obj'),
     name: objectName,
-    width: 96,
-    height: 96,
-    color: '#ff9a62',
+    kind: 'sprite',
+    width: info.width,
+    height: info.height,
+    color: info.color,
+    opacity: 1,
+    properties: createPropertyMap(OBJECT_PROPERTY_DESCRIPTORS.sprite),
   };
 }
 

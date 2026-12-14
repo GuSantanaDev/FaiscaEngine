@@ -1,0 +1,106 @@
+{
+  "generatedAt": "2026-12-14T03:51:30.357Z",
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/92.0.4515.131 Safari/537.36 Edg/92.0.902.67",
+  "viewport": {
+    "width": 1364,
+    "height": 700,
+    "dpr": 1
+  },
+  "picker": {
+    "open": true,
+    "kinds": ["sprite", "player", "text", "tilemap", "sound", "api", "control", "group"],
+    "focused": "toggle-object-kind-picker"
+  },
+  "pickerEscape": {
+    "focusOnTrigger": true,
+    "open": false,
+    "focusRestored": true
+  },
+  "setup": {
+    "viewport": {
+      "nonvisual": 1,
+      "logicLabels": ["Som"],
+      "types": [
+        "Sprite",
+        "Jogador 1",
+        "Texto 1",
+        "Som 1",
+        "API 1",
+        "Controle 1",
+        "Grupo 1",
+        "Tilemap 1"
+      ],
+      "instances": ["Objeto 1", "Objeto 2", "Objeto 3"],
+      "inspector": "Tipo de objeto",
+      "format": "Salvo às 00:51  Formato 2 UTF-8 Arraste "
+    },
+    "formatVersion": 2,
+    "kinds": ["api", "control", "group", "player", "sound", "sprite", "text", "tilemap"],
+    "playerSpeed": 333,
+    "playerOpacity": 0.5,
+    "soundLoop": true,
+    "soundBus": "music",
+    "apiUrl": "https://example.com/score",
+    "tilemapTileWidth": 24,
+    "sceneGravity": 1200,
+    "layerOpacity": 0.8,
+    "layerTint": "#ffddaa",
+    "instanceCount": 3,
+    "apiInstances": 0,
+    "nonvisualKinds": ["sound"],
+    "saveBytes": 5768
+  },
+  "preview": {
+    "open": true,
+    "role": "dialog",
+    "modal": "true",
+    "canvas": true,
+    "error": false,
+    "focused": "Fechar pré-visualização",
+    "closed": true
+  },
+  "persisted": {
+    "formatVersion": 2,
+    "types": [
+      "Sprite",
+      "Jogador 1",
+      "Texto 1",
+      "Som 1",
+      "API 1",
+      "Controle 1",
+      "Grupo 1",
+      "Tilemap 1"
+    ],
+    "instances": 3,
+    "playerSpeed": 333,
+    "playerOpacity": 0.5,
+    "soundBus": "music",
+    "projectName": "Meu jogo",
+    "status": "Salvo às 00:51  Formato 2 UTF-"
+  },
+  "checks": {
+    "pickerOpen": true,
+    "pickerKinds": true,
+    "pickerEscape": true,
+    "versionTwo": true,
+    "kinds": true,
+    "playerSpeed": true,
+    "instanceOpacity": true,
+    "soundLoop": true,
+    "soundBus": true,
+    "apiUrl": true,
+    "tilemapProperty": true,
+    "sceneProperty": true,
+    "layerProperties": true,
+    "logicalEditor": true,
+    "apiNotPlaced": true,
+    "previewDialog": true,
+    "previewCanvas": true,
+    "previewClosed": true,
+    "persisted": true,
+    "noConsoleErrors": true
+  },
+  "consoleErrors": [],
+  "screenshots": ["editor-expansion-picker.png", "editor-expansion-desktop.png"],
+  "result": "pass"
+}

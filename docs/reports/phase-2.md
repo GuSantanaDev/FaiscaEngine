@@ -1,8 +1,7 @@
 # Phase 2 report — Minimal editor
 
 **Status:** accepted 2026-12-14.
-**Source:** the Phase 2 implementation commit; the hash is recorded in
-[PLATFORMS.md](../../PLATFORMS.md) after the acceptance run.
+**Source:** [`0ea2f4d`](https://github.com/GuSantanaDev/FaiscaEngine/commit/0ea2f4dcc83330b3cb752fdf52e19d26431145d2).
 **Scope:** project format v1, scenes, layers, object instances, selection and
 dragging, inspector, shared-type editing, undo/redo, autosave, file import/export
 and a WebGL2 preview, wrapped in a keyboard-accessible, bilingual workspace.

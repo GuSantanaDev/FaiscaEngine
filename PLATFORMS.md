@@ -58,8 +58,8 @@ default browser configuration reaches 60 fps on that machine.
 
 | Target         | Build | Tests | Evidence                                                                                                                                      | Status |
 | -------------- | ----- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| Windows        | Yes   | Yes   | CI run [49176981227](https://github.com/GuSantanaDev/FaiscaEngine/actions/runs/49176981227), 2026-12-13, Phase 1 commit `e2ec87f`, Node 24/26 | Tested |
-| Linux (Ubuntu) | Yes   | Yes   | CI run [49176981227](https://github.com/GuSantanaDev/FaiscaEngine/actions/runs/49176981227), 2026-12-13, Phase 1 commit `e2ec87f`, Node 24/26 | Tested |
+| Windows        | Yes   | Yes   | CI run [49184398688](https://github.com/GuSantanaDev/FaiscaEngine/actions/runs/49184398688), 2026-12-14, Phase 2 commit `0ea2f4d`, Node 24/26 | Tested |
+| Linux (Ubuntu) | Yes   | Yes   | CI run [49184398688](https://github.com/GuSantanaDev/FaiscaEngine/actions/runs/49184398688), 2026-12-14, Phase 2 commit `0ea2f4d`, Node 24/26 | Tested |
 
 **Rule:** both CI rows stay green on every change. A local pass is recorded
 separately from CI evidence. No document, README or release note may claim a

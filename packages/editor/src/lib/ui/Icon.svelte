@@ -32,7 +32,15 @@
     | 'check'
     | 'sliders'
     | 'display'
-    | 'keyboard';
+    | 'keyboard'
+    | 'sprite'
+    | 'player'
+    | 'text'
+    | 'tilemap'
+    | 'sound'
+    | 'api'
+    | 'control'
+    | 'group';
 
   let {
     name,
@@ -158,6 +166,32 @@
     <path
       d="M6 10h.1M9.5 10h.1M13 10h.1M16.5 10h.1M6 13.4h.1M9.5 13.4h.1M13 13.4h.1M16.5 13.4h.1M8 16.2h8"
     />
+  {:else if name === 'sprite'}
+    <rect x="3" y="4.5" width="18" height="15" rx="2" />
+    <circle cx="8.2" cy="9.4" r="1.6" />
+    <path d="M4.2 17l4.8-4.6 3.2 2.9 2.8-2.4 4.8 4.1" />
+  {:else if name === 'player'}
+    <circle cx="12" cy="6" r="2.6" />
+    <path d="M7.5 20.5v-4.2a4.5 4.5 0 0 1 4.5-4.5 4.5 4.5 0 0 1 4.5 4.5v4.2M9.5 14.5l2.5 2 2.5-2" />
+  {:else if name === 'text'}
+    <path d="M5 6.5V4.5h14v2M12 4.5v15M8.5 19.5h7" />
+  {:else if name === 'tilemap'}
+    <rect x="3" y="3" width="18" height="18" rx="1.8" />
+    <path d="M9 3v18M15 3v18M3 9h18M3 15h18" />
+  {:else if name === 'sound'}
+    <path d="M4 9.5h4l4.5-4v13l-4.5-4H4z" />
+    <path d="M16 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" />
+  {:else if name === 'api'}
+    <path
+      d="M8 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H16"
+    />
+    <path d="M9.5 9.5l5 5M14.5 9.5l-5 5" />
+  {:else if name === 'control'}
+    <path d="M12 3v18M3 12h18" />
+    <path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
+  {:else if name === 'group'}
+    <rect x="3.5" y="3.5" width="11" height="11" rx="1.6" />
+    <rect x="9.5" y="9.5" width="11" height="11" rx="1.6" />
   {/if}
 </svg>
 

@@ -5,11 +5,11 @@ public and in phases. It aims to be approachable for beginners, pleasant for
 teams and honest about what it supports.
 
 > **Status: Phase 2 complete.** The runtime core is joined by a minimal editor:
-> scenes, layers, objects, a draggable SVG viewport, inspector, undo/redo,
-> canonical project JSON, local autosave, file import/export and a WebGL2
-> preview. The Phase 1 runtime demo remains available in its own tab. Blocks,
-> gameplay, assets and export are still ahead; Phase 3 starts the block
-> compiler. See [ROADMAP.md](ROADMAP.md).
+> scenes, layers, object types with typed properties, a draggable SVG viewport,
+> inspector, undo/redo, canonical project JSON, local autosave, file
+> import/export and a WebGL2 preview. The Phase 1 runtime demo remains available
+> in its own tab. Blocks, gameplay, assets and export are still ahead; Phase 3
+> starts the block compiler. See [ROADMAP.md](ROADMAP.md).
 
 Read this in [Português (Brasil)](README.pt-BR.md).
 
@@ -103,25 +103,31 @@ tests/         architecture and cross-package tests
 - WebGL2 instanced renderer with texture batching, camera culling, high-DPI cap
   and context-loss recovery.
 - Keyboard action map with held/pressed snapshots.
-- Project format v1: prefixed UUIDv7 IDs, canonical JSON with sorted keys and a
-  final newline, validation of untrusted input, format-version gate and
-  document-wide reference checks.
+- Project format v2: prefixed UUIDv7 IDs, canonical JSON with sorted keys and a
+  final newline, validation of untrusted input, format-version gate,
+  document-wide reference checks and an automatic v1→v2 migration.
+- Object kinds: sprite, player, text, tilemap, sound, API, control and group,
+  each with a typed property catalog. Scenes and layers also have typed
+  properties; logical types remain selectable without being drawn in preview.
 - Editor workspace: scenes, layers and object instances; SVG selection and
-  dragging; inspector; add/duplicate/delete; keyboard nudge and delete;
-  undo/redo; scene and layer visibility/locking.
+  dragging; inspector for project, scene, layer, type and instance; add object
+  kinds/instances; duplicate/delete; keyboard nudge and delete; undo/redo; scene
+  and layer visibility/locking.
 - Local-first persistence: debounced localStorage autosave, save/import of a
   canonical `.faisca.json` file, a reload that keeps the project, and editing
   with the network disabled after the page has loaded.
-- WebGL2 scene preview with the project resolution, background and overrides.
+- WebGL2 scene preview with the project resolution, background, opacity and
+  layer tint; non-visual types are skipped.
 - Bilingual (pt-BR/en) accessible interface with keyboard focus management,
   a focus-trapped preview modal and Lighthouse accessibility 1.0 in Chromium 152.
 - 10,000 moving sprites with one draw call, measured at 60.0 fps on the named
   hardware; software-rendering results are published too.
-- 83 unit, architecture and UI tests.
+- 90 unit, architecture and UI tests.
 
 ## What does not work yet
 
-- Image, audio and font assets; object definitions are solid-color rectangles.
+- Image, audio and font assets; renderable object types use solid colour only.
+  Event sheets, sprite animation editing and tile painting are not implemented.
 - The Git-oriented directory working copy; Phase 2 uses one canonical JSON
   document for browser storage and import/export.
 - Offline cold start and PWA installation: the editor must load from a server

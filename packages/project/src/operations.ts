@@ -1,5 +1,19 @@
 import { createId, type IdPrefix } from './ids';
 import {
+  createPropertyMap,
+  getPropertyDescriptor,
+  isObjectKind,
+  LAYER_PROPERTY_DESCRIPTORS,
+  OBJECT_KIND_INFO,
+  OBJECT_PROPERTY_DESCRIPTORS,
+  SCENE_PROPERTY_DESCRIPTORS,
+  validatePropertyValue,
+  type ObjectKind,
+  type PropertyDescriptor,
+  type PropertyMap,
+  type PropertyValue,
+} from './properties';
+import {
   ProjectError,
   type Instance,
   type InstanceOverrides,
@@ -16,6 +30,14 @@ export interface AddInstanceOptions {
   readonly z?: number;
 }
 
+export interface AddObjectOptions {
+  readonly name?: string;
+  readonly width?: number;
+  readonly height?: number;
+  readonly color?: string;
+  readonly opacity?: number;
+}
+
 export interface InstancePatch {
   readonly name?: string;
   readonly x?: number;
@@ -26,11 +48,17 @@ export interface InstancePatch {
   readonly overrides?: InstanceOverrides | null;
 }
 
+export interface ScenePatch {
+  readonly name?: string;
+  readonly properties?: PropertyMap;
+}
+
 export interface LayerPatch {
   readonly name?: string;
   readonly visible?: boolean;
   readonly locked?: boolean;
   readonly z?: number;
+  readonly properties?: PropertyMap;
 }
 
 export interface ObjectPatch {
@@ -38,19 +66,60 @@ export interface ObjectPatch {
   readonly width?: number;
   readonly height?: number;
   readonly color?: string;
+  readonly opacity?: number;
 }
 
 export interface ResolvedInstance {
   readonly instance: Instance;
   readonly layer: Layer;
   readonly object: ObjectDefinition;
+  readonly kind: ObjectKind;
+  readonly renderable: boolean;
   readonly width: number;
   readonly height: number;
   readonly color: string;
+  readonly opacity: number;
 }
 
 function idFactory(): (prefix: IdPrefix) => string {
   return (prefix) => createId(prefix);
+}
+
+function propertyValue(
+  descriptors: readonly PropertyDescriptor[],
+  key: string,
+  value: PropertyValue,
+  owner: string,
+): PropertyValue {
+  const descriptor = getPropertyDescriptor(descriptors, key);
+
+  if (!descriptor) {
+    throw new ProjectError('E_UNKNOWN_PROPERTY', `${owner} has no property "${key}".`);
+  }
+
+  const issues: string[] = [];
+  validatePropertyValue(descriptor, value, `${owner}.${key}`, issues);
+
+  if (issues.length > 0) {
+    throw new ProjectError('E_INVALID_PROPERTY', issues.join('; '));
+  }
+
+  return value;
+}
+
+function patchProperties(
+  current: PropertyMap,
+  descriptors: readonly PropertyDescriptor[],
+  patch: PropertyMap,
+  owner: string,
+): PropertyMap {
+  const next = { ...current };
+
+  for (const [key, value] of Object.entries(patch)) {
+    next[key] = propertyValue(descriptors, key, value, owner);
+  }
+
+  return next;
 }
 
 export function getScene(document: ProjectDocument, sceneId: string): SceneFile {
@@ -71,6 +140,96 @@ export function getObject(document: ProjectDocument, objectId: string): ObjectDe
   }
 
   return object;
+}
+
+/** Adds an object type from the kind catalog and returns it. */
+export function addObject(
+  document: ProjectDocument,
+  kind: ObjectKind,
+  options: AddObjectOptions = {},
+): ObjectDefinition {
+  if (!isObjectKind(kind)) {
+    throw new ProjectError('E_INVALID_KIND', `Unknown object kind "${String(kind)}".`);
+  }
+
+  const info = OBJECT_KIND_INFO[kind];
+  const name = options.name?.trim() || `${kind[0]!.toUpperCase()}${kind.slice(1)}`;
+  const width = options.width ?? info.width;
+  const height = options.height ?? info.height;
+  const color = options.color ?? info.color;
+  const opacity = options.opacity ?? 1;
+
+  if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) {
+    throw new ProjectError(
+      'E_INVALID_SIZE',
+      'Object width and height must be positive and finite.',
+    );
+  }
+
+  if (!/^#[0-9a-f]{6}$/i.test(color)) {
+    throw new ProjectError('E_INVALID_COLOR', 'Object color must be #rrggbb.');
+  }
+
+  if (!Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
+    throw new ProjectError('E_INVALID_OPACITY', 'Object opacity must be between 0 and 1.');
+  }
+
+  const object: ObjectDefinition = {
+    id: idFactory()('obj'),
+    name,
+    kind,
+    width,
+    height,
+    color,
+    opacity,
+    properties: createPropertyMap(OBJECT_PROPERTY_DESCRIPTORS[kind]),
+  };
+
+  document.objects[object.id] = object;
+  document.project.objects.push(object.id);
+  return object;
+}
+
+export function duplicateObject(document: ProjectDocument, objectId: string): ObjectDefinition {
+  const source = getObject(document, objectId);
+  const object: ObjectDefinition = {
+    id: idFactory()('obj'),
+    name: `${source.name} copy`,
+    kind: source.kind,
+    width: source.width,
+    height: source.height,
+    color: source.color,
+    opacity: source.opacity,
+    properties: { ...source.properties },
+  };
+
+  document.objects[object.id] = object;
+  document.project.objects.push(object.id);
+  return object;
+}
+
+export function removeObject(document: ProjectDocument, objectId: string): void {
+  if (!(objectId in document.objects)) {
+    throw new ProjectError('E_NOT_FOUND', `Object "${objectId}" does not exist.`);
+  }
+
+  if (document.project.objects.length <= 1) {
+    throw new ProjectError('E_LAST_OBJECT', 'A project needs at least one object type.');
+  }
+
+  for (const sceneId of document.project.scenes) {
+    const scene = document.scenes[sceneId];
+
+    if (scene?.instances.some((instance) => instance.objectId === objectId)) {
+      throw new ProjectError(
+        'E_OBJECT_IN_USE',
+        'Delete or change the instances of this object type first.',
+      );
+    }
+  }
+
+  document.project.objects = document.project.objects.filter((id) => id !== objectId);
+  delete document.objects[objectId];
 }
 
 export function getLayer(scene: SceneFile, layerId: string): Layer {
@@ -132,7 +291,79 @@ export function updateObject(
     object.color = patch.color;
   }
 
+  if (patch.opacity !== undefined) {
+    if (!Number.isFinite(patch.opacity) || patch.opacity < 0 || patch.opacity > 1) {
+      throw new ProjectError('E_INVALID_OPACITY', 'Object opacity must be between 0 and 1.');
+    }
+
+    object.opacity = patch.opacity;
+  }
+
   return object;
+}
+
+export function setObjectProperty(
+  document: ProjectDocument,
+  objectId: string,
+  key: string,
+  value: PropertyValue,
+): ObjectDefinition {
+  const object = getObject(document, objectId);
+  const next = propertyValue(OBJECT_PROPERTY_DESCRIPTORS[object.kind], key, value, 'object');
+  object.properties[key] = next;
+  return object;
+}
+
+export function setSceneProperty(
+  document: ProjectDocument,
+  sceneId: string,
+  key: string,
+  value: PropertyValue,
+): SceneFile {
+  const scene = getScene(document, sceneId);
+  const next = propertyValue(SCENE_PROPERTY_DESCRIPTORS, key, value, 'scene');
+  scene.properties[key] = next;
+  return scene;
+}
+
+export function setLayerProperty(
+  document: ProjectDocument,
+  sceneId: string,
+  layerId: string,
+  key: string,
+  value: PropertyValue,
+): Layer {
+  const layer = getLayer(getScene(document, sceneId), layerId);
+  const next = propertyValue(LAYER_PROPERTY_DESCRIPTORS, key, value, 'layer');
+  layer.properties[key] = next;
+  return layer;
+}
+
+export function updateScene(
+  document: ProjectDocument,
+  sceneId: string,
+  patch: ScenePatch,
+): SceneFile {
+  const scene = getScene(document, sceneId);
+
+  if (patch.name !== undefined) {
+    if (patch.name.trim() === '') {
+      throw new ProjectError('E_INVALID_NAME', 'Scene name must not be empty.');
+    }
+
+    scene.name = patch.name;
+  }
+
+  if (patch.properties !== undefined) {
+    scene.properties = patchProperties(
+      scene.properties,
+      SCENE_PROPERTY_DESCRIPTORS,
+      patch.properties,
+      'scene',
+    );
+  }
+
+  return scene;
 }
 
 /** Adds a scene with a default layer and no instances. */
@@ -156,9 +387,11 @@ export function addScene(
         visible: true,
         locked: false,
         z: 0,
+        properties: createPropertyMap(LAYER_PROPERTY_DESCRIPTORS),
       },
     ],
     instances: [],
+    properties: createPropertyMap(SCENE_PROPERTY_DESCRIPTORS),
   };
 
   document.project.scenes.push(scene.id);
@@ -192,6 +425,7 @@ export function addLayer(document: ProjectDocument, sceneId: string, name: strin
     visible: true,
     locked: false,
     z: maxZ + 1,
+    properties: createPropertyMap(LAYER_PROPERTY_DESCRIPTORS),
   };
 
   scene.layers.push(layer);
@@ -243,6 +477,15 @@ export function updateLayer(
 
   if (patch.z !== undefined) {
     layer.z = patch.z;
+  }
+
+  if (patch.properties !== undefined) {
+    layer.properties = patchProperties(
+      layer.properties,
+      LAYER_PROPERTY_DESCRIPTORS,
+      patch.properties,
+      'layer',
+    );
   }
 
   return layer;
@@ -353,9 +596,12 @@ export function resolveInstance(
 
   return {
     object,
+    kind: object.kind,
+    renderable: OBJECT_KIND_INFO[object.kind].renderable,
     width: overrides.width ?? object.width,
     height: overrides.height ?? object.height,
     color: overrides.color ?? object.color,
+    opacity: overrides.opacity ?? object.opacity,
   };
 }
 

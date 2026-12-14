@@ -5,10 +5,12 @@ Faísca is a 2D game engine with visual block programming. Phase 0 is accepted:
 24/26. Phase 1 (runtime core) is accepted: the fixed 60 Hz loop, deterministic
 ECS with object and typed-array components, seeded RNG, input, camera and WebGL2
 instanced renderer run in the editor demo at 10,000 sprites. Phase 2 (minimal
-editor) is accepted: `@faisca/project` format v1, scenes, layers, object
-instances, inspector, undo/redo, canonical JSON, local autosave, import/export,
-a bilingual accessible workspace and a WebGL2 preview. Blocks, gameplay and
-export do not exist yet; Phase 3 starts the block compiler.
+editor) is accepted: `@faisca/project` format v2, object kinds (sprite, player,
+text, tilemap, sound, API, control and group), typed properties for scenes,
+layers and types, scenes, layers, object instances, inspector, undo/redo,
+canonical JSON, local autosave, import/export, a bilingual accessible workspace
+and a WebGL2 preview. Blocks, gameplay and export do not exist yet; Phase 3
+starts the block compiler.
 
 ## Current decisions
 

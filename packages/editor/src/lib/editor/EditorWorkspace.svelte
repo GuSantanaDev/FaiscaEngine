@@ -4,29 +4,45 @@
   import {
     addInstance,
     addLayer,
+    addObject,
     addScene,
     createProjectDocument,
+    duplicateObject,
     getObject,
+    LAYER_PROPERTY_DESCRIPTORS,
     MAX_RESOLUTION,
     MIN_RESOLUTION,
+    OBJECT_KINDS,
+    OBJECT_KIND_INFO,
+    OBJECT_PROPERTY_DESCRIPTORS,
     parseProject,
     ProjectError,
     removeInstance,
     removeLayer,
+    removeObject,
     removeScene,
     resolveSceneInstances,
+    SCENE_PROPERTY_DESCRIPTORS,
     serializeProject,
+    setLayerProperty,
+    setObjectProperty,
+    setSceneProperty,
     updateInstance,
     updateLayer,
     updateObject,
+    updateScene,
     type InstanceOverrides,
     type Layer,
+    type ObjectKind,
     type ProjectDocument,
+    type PropertyDescriptor,
+    type PropertyValue,
     type ResolvedInstance,
   } from '@faisca/project';
 
   import type { Locale, MessageKey } from '../i18n';
   import Icon from '../ui/Icon.svelte';
+  import { hexToRgb } from './colors';
   import PreviewPanel from './PreviewPanel.svelte';
 
   let { locale, m }: { locale: Locale; m: Record<MessageKey, string> } = $props();
@@ -70,6 +86,40 @@
     return Math.round(value / step) * step;
   }
 
+  function label(key: string): string {
+    return m[key as MessageKey] ?? key;
+  }
+
+  const KIND_ICONS = {
+    sprite: 'sprite',
+    player: 'player',
+    text: 'text',
+    tilemap: 'tilemap',
+    sound: 'sound',
+    api: 'api',
+    control: 'control',
+    group: 'group',
+  } as const;
+
+  function kindIcon(kind: ObjectKind): (typeof KIND_ICONS)[ObjectKind] {
+    return KIND_ICONS[kind];
+  }
+
+  function layerOpacity(item: ResolvedInstance): number {
+    const value = item.layer.properties.opacity;
+    return typeof value === 'number' ? value : 1;
+  }
+
+  function layerColor(item: ResolvedInstance): string {
+    const tint = item.layer.properties.tint;
+    const tintHex = typeof tint === 'string' ? tint : '#ffffff';
+    const [red, green, blue] = hexToRgb(item.color);
+    const [tintRed, tintGreen, tintBlue] = hexToRgb(tintHex);
+    const channel = (value: number): number => Math.round(value * 255);
+
+    return `rgb(${channel(red * tintRed)} ${channel(green * tintGreen)} ${channel(blue * tintBlue)})`;
+  }
+
   const initialDocument = createDocument();
   let doc = $state<ProjectDocument>(initialDocument);
   let activeSceneId = $state(initialDocument.project.scenes[0]!);
@@ -80,6 +130,8 @@
   let selectedObjectTypeId = $state<string | null>(null);
   let previewOpen = $state(false);
   let error = $state<string | null>(null);
+  let kindPickerOpen = $state(false);
+  let kindTrigger = $state<HTMLButtonElement>();
   let saveState = $state<SaveState>('idle');
   let savedAt = $state<Date | null>(null);
   let mounted = $state(false);
@@ -106,6 +158,12 @@
   );
   const selectedObjectType = $derived(
     selectedObjectTypeId ? (doc.objects[selectedObjectTypeId] ?? null) : null,
+  );
+  const selectedKindInfo = $derived(
+    selectedObjectType ? OBJECT_KIND_INFO[selectedObjectType.kind] : null,
+  );
+  const objectPropertyDescriptors = $derived(
+    selectedObjectType ? OBJECT_PROPERTY_DESCRIPTORS[selectedObjectType.kind] : [],
   );
   const activeLayer = $derived(
     activeScene.layers.find((layer) => layer.id === activeLayerId) ?? activeScene.layers[0]!,
@@ -233,6 +291,7 @@
     redoStack = [];
     selectedInstanceId = null;
     selectedObjectTypeId = null;
+    kindPickerOpen = false;
     activeSceneId = next.project.scenes[0]!;
     activeLayerId = next.scenes[activeSceneId]!.layers[0]!.id;
     previewOpen = false;
@@ -315,6 +374,8 @@
 
   function selectLayer(layerId: string): void {
     activeLayerId = layerId;
+    selectedInstanceId = null;
+    selectedObjectTypeId = null;
   }
 
   function handleSceneTabKeyDown(event: KeyboardEvent): void {
@@ -430,12 +491,64 @@
     });
   }
 
-  function addObject(): void {
+  function addInstanceFromSelection(): void {
     const objectId = selectedObjectTypeId ?? doc.project.objects[0];
 
     if (objectId) {
       addInstanceOfType(objectId);
     }
+  }
+
+  function addObjectType(kind: ObjectKind): void {
+    const prefix = label(OBJECT_KIND_INFO[kind].labelKey);
+    const count = objectTypes.filter((type) => type.kind === kind).length + 1;
+
+    commit(() => {
+      const object = addObject(doc, kind, { name: `${prefix} ${count}` });
+      selectedObjectTypeId = object.id;
+      selectedInstanceId = null;
+      kindPickerOpen = false;
+      kindTrigger?.focus();
+    });
+  }
+
+  function toggleKindPicker(): void {
+    kindPickerOpen = !kindPickerOpen;
+  }
+
+  function handleKindPickerKeyDown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      kindPickerOpen = false;
+      kindTrigger?.focus();
+    }
+  }
+
+  function deleteObjectTypeAction(): void {
+    const type = selectedObjectType;
+
+    if (!type) {
+      return;
+    }
+
+    commit(() => {
+      removeObject(doc, type.id);
+      selectedObjectTypeId = null;
+    });
+  }
+
+  function duplicateObjectTypeAction(): void {
+    const type = selectedObjectType;
+
+    if (!type) {
+      return;
+    }
+
+    commit(() => {
+      const copy = duplicateObject(doc, type.id);
+      selectedObjectTypeId = copy.id;
+      selectedInstanceId = null;
+    });
   }
 
   function duplicateSelected(): void {
@@ -597,7 +710,7 @@
     }
 
     commit(() => {
-      activeScene.name = value;
+      updateScene(doc, activeScene.id, { name: value });
     });
   }
 
@@ -864,6 +977,137 @@
     commit(() => {
       updateObject(doc, type.id, { color: value });
     });
+  }
+
+  function setTypeOpacity(event: Event): void {
+    const type = selectedObjectType;
+    const value = numberFrom(event);
+
+    if (!type) {
+      return;
+    }
+
+    if (value === null || value < 0 || value > 1) {
+      if (event.currentTarget instanceof HTMLInputElement) {
+        event.currentTarget.value = String(type.opacity);
+      }
+      return;
+    }
+
+    commit(() => {
+      updateObject(doc, type.id, { opacity: value });
+    });
+  }
+
+  function setTypeProperty(key: string, value: PropertyValue): void {
+    const type = selectedObjectType;
+
+    if (!type) {
+      return;
+    }
+
+    commit(() => {
+      setObjectProperty(doc, type.id, key, value);
+    });
+  }
+
+  function setScenePropertyValue(key: string, value: PropertyValue): void {
+    commit(() => {
+      setSceneProperty(doc, activeScene.id, key, value);
+    });
+  }
+
+  function setLayerPropertyValue(key: string, value: PropertyValue): void {
+    commit(() => {
+      setLayerProperty(doc, activeScene.id, activeLayer.id, key, value);
+    });
+  }
+
+  function setOverrideOpacity(value: number): void {
+    const item = selected;
+
+    if (!item) {
+      return;
+    }
+
+    commit(() => {
+      updateInstance(doc, activeScene.id, item.instance.id, {
+        overrides: { ...item.instance.overrides, opacity: value },
+      });
+    });
+  }
+
+  function commitNumberProperty(
+    descriptor: PropertyDescriptor,
+    current: PropertyValue,
+    apply: (value: PropertyValue) => void,
+    event: Event,
+  ): void {
+    const input = event.currentTarget;
+
+    if (descriptor.type !== 'number' || !(input instanceof HTMLInputElement)) {
+      return;
+    }
+
+    const value = input.valueAsNumber;
+
+    if (!Number.isFinite(value) || value < descriptor.min || value > descriptor.max) {
+      input.value = String(current);
+      return;
+    }
+
+    apply(value);
+  }
+
+  function commitTextProperty(
+    descriptor: PropertyDescriptor,
+    current: PropertyValue,
+    apply: (value: PropertyValue) => void,
+    event: Event,
+  ): void {
+    const input = event.currentTarget;
+
+    if (
+      (descriptor.type !== 'text' && descriptor.type !== 'url') ||
+      !(input instanceof HTMLInputElement)
+    ) {
+      return;
+    }
+
+    const value = input.value;
+
+    if (value.length > descriptor.maxLength) {
+      input.value = String(current);
+      return;
+    }
+
+    if (descriptor.type === 'url' && value !== '' && !/^https?:\/\/\S+$/i.test(value)) {
+      input.value = String(current);
+      return;
+    }
+
+    apply(value);
+  }
+
+  function commitColorProperty(
+    current: PropertyValue,
+    apply: (value: PropertyValue) => void,
+    event: Event,
+  ): void {
+    const input = event.currentTarget;
+
+    if (!(input instanceof HTMLInputElement)) {
+      return;
+    }
+
+    const value = input.value.trim().toLowerCase();
+
+    if (!/^#[0-9a-f]{6}$/.test(value)) {
+      input.value = String(current);
+      return;
+    }
+
+    apply(value);
   }
 
   function setResolution(event: Event): void {
@@ -1260,6 +1504,83 @@
   });
 </script>
 
+{#snippet propertyField(
+  descriptor: PropertyDescriptor,
+  current: PropertyValue,
+  idPrefix: string,
+  apply: (value: PropertyValue) => void,
+)}
+  <div
+    class="field"
+    class:wide={descriptor.type !== 'number' && descriptor.type !== 'enum'}
+    data-property={descriptor.key}
+  >
+    <label for={`${idPrefix}-${descriptor.key}`}>{label(descriptor.labelKey)}</label>
+
+    {#if descriptor.type === 'number'}
+      <input
+        id={`${idPrefix}-${descriptor.key}`}
+        type="number"
+        min={descriptor.min}
+        max={descriptor.max}
+        step="any"
+        value={current}
+        onchange={(event) => commitNumberProperty(descriptor, current, apply, event)}
+      />
+    {:else if descriptor.type === 'boolean'}
+      <label class="switch-row" for={`${idPrefix}-${descriptor.key}`}>
+        <input
+          id={`${idPrefix}-${descriptor.key}`}
+          type="checkbox"
+          checked={current === true}
+          onchange={(event) => apply(event.currentTarget.checked)}
+        />
+        <span class="switch-track" aria-hidden="true"><span></span></span>
+        <span aria-hidden="true">
+          {current === true ? m['editor.booleanOn'] : m['editor.booleanOff']}
+        </span>
+      </label>
+    {:else if descriptor.type === 'enum'}
+      <select
+        id={`${idPrefix}-${descriptor.key}`}
+        value={String(current)}
+        onchange={(event) => apply(event.currentTarget.value)}
+      >
+        {#each descriptor.options as option (option.value)}
+          <option value={option.value}>{label(option.labelKey)}</option>
+        {/each}
+      </select>
+    {:else if descriptor.type === 'color'}
+      <div class="color-control">
+        <input
+          id={`${idPrefix}-${descriptor.key}`}
+          type="color"
+          value={String(current)}
+          onchange={(event) => commitColorProperty(current, apply, event)}
+        />
+        <input
+          class="hex-input"
+          type="text"
+          spellcheck="false"
+          maxlength="7"
+          value={String(current)}
+          aria-label={m['editor.hexColor']}
+          onchange={(event) => commitColorProperty(current, apply, event)}
+        />
+      </div>
+    {:else}
+      <input
+        id={`${idPrefix}-${descriptor.key}`}
+        type={descriptor.type === 'url' ? 'url' : 'text'}
+        maxlength={descriptor.maxLength}
+        spellcheck="false"
+        value={String(current)}
+        onchange={(event) => commitTextProperty(descriptor, current, apply, event)}
+      />
+    {/if}
+  </div>
+{/snippet}
+
 <section class="editor" aria-labelledby="editor-title">
   <h2 id="editor-title" class="sr-only">{m['editor.title']}</h2>
 
@@ -1352,7 +1673,7 @@
           data-action="add-object"
           title={m['editor.addObject']}
           disabled={activeLayerBlocked}
-          onclick={addObject}
+          onclick={addInstanceFromSelection}
         >
           <Icon name="plus" size={18} />
           <span>{m['editor.objectShort']}</span>
@@ -1484,8 +1805,68 @@
           <section class="tree-section" aria-labelledby="types-title">
             <div class="section-head">
               <h4 id="types-title">{m['editor.objectTypes']}</h4>
-              <span class="section-count">{objectTypes.length}</span>
+              <span class="section-actions">
+                <span class="section-count">{objectTypes.length}</span>
+                <button
+                  type="button"
+                  class="icon"
+                  data-action="toggle-object-kind-picker"
+                  aria-label={m['editor.addObjectType']}
+                  title={m['editor.addObjectType']}
+                  aria-expanded={kindPickerOpen}
+                  aria-controls="object-kind-picker"
+                  bind:this={kindTrigger}
+                  onclick={toggleKindPicker}
+                  onkeydown={handleKindPickerKeyDown}
+                >
+                  <Icon name="plus" size={13} />
+                </button>
+              </span>
             </div>
+
+            {#if kindPickerOpen}
+              <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+              <div
+                id="object-kind-picker"
+                class="kind-picker"
+                role="group"
+                aria-label={m['editor.kindPickerTitle']}
+                onkeydown={handleKindPickerKeyDown}
+              >
+                <div class="kind-picker-head">
+                  <strong>{m['editor.kindPickerTitle']}</strong>
+                  <button
+                    type="button"
+                    class="icon"
+                    aria-label={m['editor.close']}
+                    title={m['editor.close']}
+                    onclick={() => {
+                      kindPickerOpen = false;
+                      kindTrigger?.focus();
+                    }}
+                  >
+                    <Icon name="close" size={12} />
+                  </button>
+                </div>
+                <p>{m['editor.kindPickerHint']}</p>
+                <div class="kind-grid">
+                  {#each OBJECT_KINDS as kind (kind)}
+                    <button
+                      type="button"
+                      class="kind-option"
+                      data-kind={kind}
+                      title={label(OBJECT_KIND_INFO[kind].descriptionKey)}
+                      onclick={() => addObjectType(kind)}
+                    >
+                      <span class="kind-icon" aria-hidden="true">
+                        <Icon name={kindIcon(kind)} size={15} />
+                      </span>
+                      <span>{label(OBJECT_KIND_INFO[kind].labelKey)}</span>
+                    </button>
+                  {/each}
+                </div>
+              </div>
+            {/if}
 
             <ul class="object-type-list">
               {#each objectTypes as type (type.id)}
@@ -1496,8 +1877,12 @@
                     aria-pressed={type.id === selectedObjectTypeId}
                     onclick={() => selectObjectType(type.id)}
                   >
+                    <span class="type-mark" aria-hidden="true">
+                      <Icon name={kindIcon(type.kind)} size={12} />
+                    </span>
                     <span class="swatch" style:background={type.color} aria-hidden="true"></span>
                     <span class="row-name">{type.name}</span>
+                    <span class="kind-label">{label(OBJECT_KIND_INFO[type.kind].labelKey)}</span>
                     <span class="row-count">{countTypeInstances(type.id)}</span>
                   </button>
                   <span class="row-actions">
@@ -1871,6 +2256,7 @@
                     <g
                       class="object"
                       class:locked={item.layer.locked}
+                      class:nonvisual={!item.renderable}
                       data-object-id={item.instance.id}
                     >
                       <rect
@@ -1879,10 +2265,18 @@
                         y={item.instance.y}
                         width={item.width}
                         height={item.height}
-                        fill={item.color}
+                        fill={layerColor(item)}
+                        fill-opacity={(item.renderable ? item.opacity : 0.14) * layerOpacity(item)}
                       ></rect>
-                      <title>{item.instance.name}</title>
+                      <title>
+                        {item.instance.name} · {label(OBJECT_KIND_INFO[item.kind].labelKey)}
+                      </title>
 
+                      {#if !item.renderable}
+                        <text class="logic-label" x={item.instance.x + 6} y={item.instance.y + 16}>
+                          {label(OBJECT_KIND_INFO[item.kind].labelKey)}
+                        </text>
+                      {/if}
                       {#if item.instance.id === selectedInstanceId}
                         <rect
                           class="selection-outline"
@@ -1938,7 +2332,7 @@
                     data-action="empty-add-object"
                     disabled={activeLayerBlocked}
                     title={activeLayerBlocked ? m['editor.layerBlocked'] : m['editor.addObject']}
-                    onclick={addObject}
+                    onclick={addInstanceFromSelection}
                   >
                     <Icon name="plus" size={13} />
                     <span>{m['editor.emptySceneAction']}</span>
@@ -1982,7 +2376,10 @@
             ></span>
             <div>
               <strong title={selected.instance.name}>{selected.instance.name}</strong>
-              <span>{selected.object.name} · {selected.layer.name}</span>
+              <span>
+                {selected.object.name} · {label(OBJECT_KIND_INFO[selected.kind].labelKey)} · {selected
+                  .layer.name}
+              </span>
             </div>
           </div>
 
@@ -2153,6 +2550,43 @@
                   {/if}
                 </div>
               </div>
+              <div class="field">
+                <label for="instance-opacity">{m['property.opacity']}</label>
+                <div class="control">
+                  <input
+                    id="instance-opacity"
+                    type="number"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    data-field="opacity"
+                    value={selected.opacity}
+                    onchange={(event) => {
+                      const value = numberFrom(event);
+
+                      if (value === null || value < 0 || value > 1) {
+                        if (event.currentTarget instanceof HTMLInputElement) {
+                          event.currentTarget.value = String(selected.opacity);
+                        }
+                        return;
+                      }
+
+                      setOverrideOpacity(value);
+                    }}
+                  />
+                  {#if selected.instance.overrides?.opacity !== undefined}
+                    <button
+                      type="button"
+                      class="field-reset"
+                      aria-label={m['editor.useDefault']}
+                      title={m['editor.useDefault']}
+                      onclick={() => clearOverride('opacity')}
+                    >
+                      <Icon name="undo" size={12} />
+                    </button>
+                  {/if}
+                </div>
+              </div>
             </div>
           </section>
 
@@ -2202,14 +2636,15 @@
           </div>
         {:else if selectedObjectType}
           <div class="identity">
-            <span
-              class="identity-swatch"
-              style:background={selectedObjectType.color}
-              aria-hidden="true"
-            ></span>
+            <span class="identity-swatch type-swatch" style:background={selectedObjectType.color}>
+              <Icon name={kindIcon(selectedObjectType.kind)} size={16} />
+            </span>
             <div>
               <strong>{selectedObjectType.name}</strong>
-              <span>{selectedTypeUsage} {m['editor.typeUsage']}</span>
+              <span>
+                {selectedKindInfo ? label(selectedKindInfo.labelKey) : ''} · {selectedTypeUsage}
+                {selectedTypeUsage === 1 ? m['editor.typeUsageOne'] : m['editor.typeUsage']}
+              </span>
             </div>
           </div>
 
@@ -2225,6 +2660,15 @@
                   value={selectedObjectType.name}
                   onchange={setTypeName}
                 />
+              </div>
+              <div class="field wide">
+                <span class="field-label">{m['editor.objectKind']}</span>
+                <p class="kind-readout" data-field="type-kind">
+                  <Icon name={kindIcon(selectedObjectType.kind)} size={14} />
+                  <span>
+                    {selectedKindInfo ? label(selectedKindInfo.labelKey) : selectedObjectType.kind}
+                  </span>
+                </p>
               </div>
               <div class="field">
                 <label for="type-width">{m['editor.width']}</label>
@@ -2250,6 +2694,19 @@
                   onchange={(event) => setTypeNumber('height', event)}
                 />
               </div>
+              <div class="field">
+                <label for="type-opacity">{m['property.opacity']}</label>
+                <input
+                  id="type-opacity"
+                  type="number"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  data-field="type-opacity"
+                  value={selectedObjectType.opacity}
+                  onchange={setTypeOpacity}
+                />
+              </div>
               <div class="field wide">
                 <label for="type-color">{m['editor.color']}</label>
                 <div class="color-control">
@@ -2273,7 +2730,28 @@
                 </div>
               </div>
             </div>
-            <p class="note">{m['editor.typeHint']}</p>
+            <p class="note">{m['editor.kindFixed']}</p>
+          </section>
+
+          <section class="inspector-section" aria-labelledby="type-properties-title">
+            <h4 id="type-properties-title">{m['editor.typeProperties']}</h4>
+            <div class="field-grid">
+              {#each objectPropertyDescriptors as descriptor (descriptor.key)}
+                {@render propertyField(
+                  descriptor,
+                  selectedObjectType.properties[descriptor.key] ??
+                    (descriptor.type === 'number' ? 0 : ''),
+                  'type',
+                  (value) => setTypeProperty(descriptor.key, value),
+                )}
+              {/each}
+            </div>
+            <p class="note">
+              {selectedKindInfo ? label(selectedKindInfo.descriptionKey) : ''}
+              {#if selectedKindInfo && !selectedKindInfo.renderable}
+                <span class="note-extra">{m['editor.visualOnly']}</span>
+              {/if}
+            </p>
           </section>
 
           <div class="inspector-actions">
@@ -2287,6 +2765,26 @@
             >
               <Icon name="plus" size={13} />
               <span>{m['editor.addInstance']}</span>
+            </button>
+            <button
+              type="button"
+              class="action-button"
+              data-action="duplicate-type"
+              onclick={duplicateObjectTypeAction}
+            >
+              <Icon name="copy" size={13} />
+              <span>{m['editor.duplicateType']}</span>
+            </button>
+            <button
+              type="button"
+              class="action-button danger"
+              data-action="delete-type"
+              disabled={selectedTypeUsage > 0}
+              title={selectedTypeUsage > 0 ? m['editor.deleteTypeInUse'] : m['editor.deleteType']}
+              onclick={deleteObjectTypeAction}
+            >
+              <Icon name="trash" size={13} />
+              <span>{m['editor.deleteType']}</span>
             </button>
           </div>
         {:else}
@@ -2313,16 +2811,6 @@
                   data-field="project-name"
                   value={doc.project.name}
                   onchange={renameProject}
-                />
-              </div>
-              <div class="field wide">
-                <label for="scene-name">{m['editor.sceneName']}</label>
-                <input
-                  id="scene-name"
-                  type="text"
-                  data-field="scene-name"
-                  value={activeScene.name}
-                  onchange={renameScene}
                 />
               </div>
             </div>
@@ -2396,6 +2884,45 @@
               </div>
             </div>
             <p class="note">{m['editor.autosaveNote']}</p>
+          </section>
+
+          <section class="inspector-section" aria-labelledby="scene-properties-title">
+            <h4 id="scene-properties-title">{m['editor.sceneProperties']}</h4>
+            <div class="field-grid">
+              <div class="field wide">
+                <label for="scene-name">{m['editor.sceneName']}</label>
+                <input
+                  id="scene-name"
+                  type="text"
+                  data-field="scene-name"
+                  value={activeScene.name}
+                  onchange={renameScene}
+                />
+              </div>
+              {#each SCENE_PROPERTY_DESCRIPTORS as descriptor (descriptor.key)}
+                {@render propertyField(
+                  descriptor,
+                  activeScene.properties[descriptor.key] ?? (descriptor.type === 'number' ? 0 : ''),
+                  'scene',
+                  (value) => setScenePropertyValue(descriptor.key, value),
+                )}
+              {/each}
+            </div>
+          </section>
+
+          <section class="inspector-section" aria-labelledby="layer-properties-title">
+            <h4 id="layer-properties-title">{m['editor.layerProperties']}</h4>
+            <p class="section-note">{m['editor.activeLayerHint']}</p>
+            <div class="field-grid">
+              {#each LAYER_PROPERTY_DESCRIPTORS as descriptor (descriptor.key)}
+                {@render propertyField(
+                  descriptor,
+                  activeLayer.properties[descriptor.key] ?? (descriptor.type === 'number' ? 0 : ''),
+                  'layer',
+                  (value) => setLayerPropertyValue(descriptor.key, value),
+                )}
+              {/each}
+            </div>
           </section>
         {/if}
       </div>
@@ -2748,6 +3275,103 @@
     color: var(--muted-2);
     font-family: var(--font-mono);
     font-size: 8.5px;
+  }
+
+  .section-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .kind-picker {
+    margin: 2px 2px 7px;
+    padding: 8px;
+    border: 1px solid var(--accent-border);
+    border-radius: 7px;
+    background: linear-gradient(180deg, var(--accent-soft), transparent 64%), var(--surface-2);
+  }
+
+  .kind-picker-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .kind-picker-head strong {
+    font-size: 10.5px;
+    font-weight: 650;
+  }
+
+  .kind-picker p {
+    margin: 4px 0 7px;
+    color: var(--muted-2);
+    font-size: 9.5px;
+    line-height: 1.45;
+  }
+
+  .kind-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .kind-option {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    height: 29px;
+    padding: 0 6px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--fg);
+    font-size: 10px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .kind-option:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-3);
+  }
+
+  .kind-option:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .kind-option > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kind-icon,
+  .type-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    color: var(--muted-2);
+  }
+
+  .type-mark {
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface-2);
+  }
+
+  .kind-label {
+    flex: none;
+    max-width: 62px;
+    overflow: hidden;
+    color: var(--muted-2);
+    font-size: 8.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   ul {
@@ -3286,6 +3910,22 @@
     vector-effect: non-scaling-stroke;
   }
 
+  .object.nonvisual .object-body {
+    stroke: color-mix(in srgb, var(--accent) 65%, transparent);
+    stroke-dasharray: 4 3;
+    stroke-width: 1.25;
+  }
+
+  .logic-label {
+    fill: var(--accent-strong);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    pointer-events: none;
+    user-select: none;
+  }
+
   .selection-outline {
     fill: none;
     stroke: var(--accent);
@@ -3465,6 +4105,12 @@
     box-shadow: 0 1px 0 rgb(255 255 255 / 14%) inset;
   }
 
+  .type-swatch {
+    display: grid;
+    place-items: center;
+    color: rgb(5 7 11 / 72%);
+  }
+
   .identity div {
     display: grid;
     min-width: 0;
@@ -3524,6 +4170,42 @@
   .field label {
     color: var(--muted-2);
     font-size: 9px;
+  }
+
+  .field-label {
+    color: var(--muted-2);
+    font-size: 9px;
+  }
+
+  .kind-readout {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    margin: 0;
+    padding: 0 6px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface-2);
+    color: var(--fg);
+    font-size: 10.5px;
+  }
+
+  .kind-readout :global(.ui-icon) {
+    color: var(--accent);
+  }
+
+  .section-note {
+    margin: -2px 0 8px;
+    color: var(--muted-2);
+    font-size: 9.5px;
+    line-height: 1.45;
+  }
+
+  .note-extra {
+    display: block;
+    margin-top: 4px;
+    color: var(--accent-strong);
   }
 
   .field input:not([type='checkbox']),

@@ -5,9 +5,11 @@ público e por fases. O objetivo é ser acessível para iniciantes, agradável p
 equipes e honesta sobre o que suporta.
 
 > **Status: Fase 2 concluída.** O núcleo do runtime agora tem um editor mínimo:
-> cenas, camadas, objetos, viewport SVG com arraste, inspetor, desfazer/refazer,
-> JSON de projeto canônico, autosave local, importação/exportação e
-> pré-visualização WebGL2. A demo de runtime da Fase 1 continua em outra aba.
+> cenas, camadas, tipos de objeto com propriedades tipadas, viewport SVG com
+> arraste, inspetor, desfazer/refazer, JSON de projeto canônico, autosave local,
+> importação/exportação e pré-visualização WebGL2. A demo de runtime da Fase 1
+> continua em outra aba. Blocos, gameplay, assets e exportação ainda virão; a
+> Fase 3 começa o compilador de blocos. Veja o [ROADMAP.md](ROADMAP.md).
 > Blocos, jogabilidade, assets e exportação ainda estão por vir; a Fase 3 inicia
 > o compilador de blocos. Veja o [ROADMAP.md](ROADMAP.md).
 
@@ -106,27 +108,34 @@ tests/         testes de arquitetura e entre pacotes
 - Renderizador WebGL2 com instancing, lotes por textura, culling pela câmera,
   limite de alta densidade e recuperação de perda de contexto.
 - Mapa de ações de teclado com snapshots de pressionado/held.
-- Formato de projeto v1: IDs UUIDv7 com prefixo, JSON canônico com chaves
+- Formato de projeto v2: IDs UUIDv7 com prefixo, JSON canônico com chaves
   ordenadas e newline final, validação de entrada não confiável, portão de
-  versão e checagem de referências em todo o documento.
+  versão, checagem de referências em todo o documento e migração automática
+  v1→v2.
+- Tipos de objeto: sprite, jogador, texto, tilemap, som, API, controle e grupo,
+  cada um com catálogo de propriedades tipadas. Cenas e camadas também têm
+  propriedades tipadas; tipos lógicos continuam selecionáveis sem serem
+  desenhados na prévia.
 - Editor: cenas, camadas e instâncias de objetos; seleção e arraste no SVG;
-  inspetor; adicionar/duplicar/excluir; setas para ajuste e Delete; desfazer e
-  refazer; visibilidade e bloqueio de camadas.
+  inspetor de projeto, cena, camada, tipo e instância; adicionar tipos e
+  instâncias; duplicar/excluir; setas para ajuste e Delete; desfazer e refazer;
+  visibilidade e bloqueio de camadas.
 - Persistência local: autosave com debounce no localStorage, salvar/importar um
   arquivo `.faisca.json` canônico, recarregar sem perder o projeto e editar com
   a rede desligada depois que a página carregou.
-- Pré-visualização WebGL2 com a resolução, o fundo e os overrides do projeto.
+- Pré-visualização WebGL2 com a resolução, o fundo, a opacidade e a tinta da
+  camada; tipos não visuais são ignorados.
 - Interface bilíngue (pt-BR/en), acessível, com foco de teclado gerenciado,
   modal de pré-visualização com foco preso e Lighthouse de acessibilidade 1,0 no
   Chromium 152.
 - 10.000 sprites em movimento com uma chamada de desenho, medidos a 60,0 fps no
   hardware nomeado; resultados de renderização por software também publicados.
-- 83 testes de unidade, arquitetura e interface.
+- 90 testes de unidade, arquitetura e interface.
 
 ## O que ainda não funciona
 
-- Assets de imagem, áudio e fonte; definições de objeto são retângulos de cor
-  sólida.
+- Assets de imagem, áudio e fonte; tipos visuais usam apenas cor sólida. Folhas
+  de evento, edição de animações de sprite e pintura de tiles não existem.
 - A cópia de trabalho em diretório amigável ao Git; a Fase 2 usa um documento
   JSON canônico para armazenamento no navegador e importação/exportação.
 - Início offline e instalação como PWA: o editor precisa carregar de um servidor

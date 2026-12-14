@@ -77,16 +77,25 @@
     renderer.draw(texture, quad);
 
     for (const item of resolveSceneInstances(doc, activeScene)) {
+      if (!item.renderable) {
+        continue;
+      }
+
+      const layerOpacity =
+        typeof item.layer.properties.opacity === 'number' ? item.layer.properties.opacity : 1;
       const [red, green, blue] = hexToRgb(item.color);
+      const [tintRed, tintGreen, tintBlue] = hexToRgb(
+        typeof item.layer.properties.tint === 'string' ? item.layer.properties.tint : '#ffffff',
+      );
 
       quad.x = item.instance.x;
       quad.y = item.instance.y;
       quad.width = item.width;
       quad.height = item.height;
-      quad.r = red;
-      quad.g = green;
-      quad.b = blue;
-      quad.a = item.instance.visible ? 1 : 0.35;
+      quad.r = red * tintRed;
+      quad.g = green * tintGreen;
+      quad.b = blue * tintBlue;
+      quad.a = item.opacity * layerOpacity;
       renderer.draw(texture, quad);
     }
 
