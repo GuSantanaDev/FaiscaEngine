@@ -1,0 +1,24 @@
+{
+  "name": "@faisca/physics",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Broadphase, precise collision tests and optional Box2D WASM.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "tsc -b --clean"
+  }
+}

@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.turbo/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+*.log
+pnpm-debug.log*
+
+# Packaging output (Phase 9)
+*.msi
+*.exe
+*.AppImage
+*.deb
+*.rpm
+*.dmg
+*.apk
+*.aab

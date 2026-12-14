@@ -1,0 +1,24 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.ktx2 binary
+*.ogg binary
+*.mp3 binary
+*.wav binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.zip binary
+*.apk binary
+*.aab binary
+*.exe binary
+*.msi binary
+*.AppImage binary
+*.deb binary
+*.rpm binary
+*.dmg binary

@@ -1,0 +1,24 @@
+{
+  "name": "@faisca/blocks",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Block definitions, validation and compilation to JavaScript with source maps.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "tsc -b --clean"
+  }
+}

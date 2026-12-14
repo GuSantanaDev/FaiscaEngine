@@ -1,0 +1,49 @@
+name: Feature request
+description: Propose a capability or an improvement.
+title: 'feat: '
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the user and the workflow, not only the feature.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Which phase does this belong to?
+      options:
+        - Phase 1 — runtime core
+        - Phase 2 — minimal editor
+        - Phase 3 — blocks
+        - Phase 4 — gameplay
+        - Phase 5 — export pipeline
+        - Phase 6 — debugging and tests
+        - Phase 7 — plugins and effects
+        - Phase 8 — AI, docs and validation
+        - Phase 9 — installers and release
+        - Post-1.0
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Performance, security or format impact
+      description: Does it affect the runtime size, the project format, platform support or untrusted input?
+    validations:
+      required: false

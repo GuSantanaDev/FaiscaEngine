@@ -1,0 +1,102 @@
+# Roadmap
+
+Faísca is built in phases with explicit acceptance gates. There are no promised
+dates; a phase is done when its gate is met and the report is published. The
+master brief lives in the project history, not in this file.
+
+## Phase 0 — Foundation (in progress)
+
+Deliver monorepo, CI, ADRs, agent skills, package boundaries, accessible editor
+shell, bilingual catalogs and the local quality gate.
+
+**Gate:** `pnpm check` passes on Windows and in the Linux/Windows CI matrix.
+The editor shell opens, switches languages and has no console errors.
+
+## Phase 1 — Runtime core
+
+Fixed-step loop, ECS with typed arrays, scenes, seeded RNG, WebGL2 batching and
+instancing, camera, input and culling.
+
+**Gate:** reproducible sprite benchmark published (10,000 desktop sprites and
+the Android methodology). Same seed plus same inputs produces the same state.
+
+## Phase 2 — Minimal editor
+
+Scenes, layers, objects, inspector, selection, save/open, autosave and preview.
+Local-first storage and a Git-friendly project format.
+
+**Gate:** create a scene, add objects, close and reopen without data loss.
+
+## Phase 3 — Blocks and compiler
+
+Block definitions, validation, AST, JavaScript generation with source maps,
+script blocks and the block/code side-by-side view.
+
+**Gate:** a coin-collect game made only with blocks.
+
+## Phase 4 — Gameplay
+
+Collision, platformer behavior, tilemap with autotile, audio, animation,
+particles and camera behaviors.
+
+**Gate:** a platformer playable from start to finish.
+
+## Phase 5 — Export pipeline
+
+Web/PWA, desktop and Android export builds; capability detection; asset
+cooking; unsigned test builds. This phase proves the pipeline before signing.
+
+**Gate:** the same project runs on web, desktop and Android.
+
+## Phase 6 — Debugging and game tests
+
+Time-travel debugger, variable/block history, input recording, replay, headless
+game tests and bug-report bundles.
+
+**Gate:** reproduce a known bug from a replay and point to the block that
+changed the state.
+
+## Phase 7 — Extensibility and effects
+
+Plugin SDK with capabilities and sandboxing, plugin template, effects, shader
+presets, timeline for cutscenes and A* pathfinding.
+
+**Gate:** a third-party plugin installs and runs without changing the core.
+
+## Phase 8 — AI, docs and validation
+
+Optional local/key-own AI assistant with AST diffs and approval, versioned docs,
+tutorials, template gallery and human onboarding tests.
+
+**Gate:** five beginners create a small game; the places where they get stuck
+are recorded and fixed or documented.
+
+## Phase 9 — Signed installers and release
+
+Windows installers (MSI/NSIS), Linux packages (deb/rpm/AppImage) and Android
+APK/AAB, plus signing, checksums, auto-update policy and store prerequisites.
+
+**Entry gate ("100% functional"):**
+
+- Phases 0–8 accepted.
+- No open P0/P1 bugs; importer and plugin security reviewed.
+- Runtime under 300 KB gzip; 10,000 desktop sprites and 3,000 Android sprites;
+  editor cold start under 3 s; preview under 500 ms; offline editing.
+- `PLATFORMS.md` contains evidence, not promises.
+
+**Gate:** install, launch, create/open a project, play, save, pause, resume and
+uninstall on Windows, Linux and Android.
+
+## After 1.0
+
+Multiplayer, WebGPU backend, CRDT collaboration, Steamworks integration, plugin
+marketplace, console support and 3D are deliberately out of scope for 1.0.
+
+## Definition of done for every phase
+
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` pass.
+- Tests were written with the feature, not after it.
+- Docs, ADRs, `THIRD_PARTY.md` and `PLATFORMS.md` are updated when relevant.
+- Benchmarks are reproducible and the hardware is recorded.
+- The phase report lists what works, what does not, what was not tested and the
+  measured numbers.
