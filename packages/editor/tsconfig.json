@@ -11,7 +11,12 @@
     "declaration": false,
     "declarationMap": false,
     "sourceMap": true,
-    "isolatedModules": true
+    "isolatedModules": true,
+    "paths": {
+      "@faisca/core": ["../core/src/index.ts"],
+      "@faisca/input": ["../input/src/index.ts"],
+      "@faisca/render": ["../render/src/index.ts"]
+    }
   },
   "include": [
     "src/**/*.d.ts",

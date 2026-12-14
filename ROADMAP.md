@@ -16,13 +16,29 @@ The editor shell opens, switches languages and has no console errors.
 [49171747137](https://github.com/GuSantanaDev/FaiscaEngine/actions/runs/49171747137)
 on Ubuntu and Windows with Node 24 and 26. Editor checked in Chromium 152.
 
-## Phase 1 — Runtime core (in progress)
+## Phase 1 — Runtime core (accepted 2026-12-13)
 
 Fixed-step loop, ECS with typed arrays, scenes, seeded RNG, WebGL2 batching and
 instancing, camera, input and culling.
 
 **Gate:** reproducible sprite benchmark published (10,000 desktop sprites and
 the Android methodology). Same seed plus same inputs produces the same state.
+**Met.**
+
+**Result:** the editor demo runs 10,000 moving sprites with one instanced draw
+call. Three clean runs on Microsoft Edge 92 / Chromium 92, AMD Radeon HD 7660D
+(ANGLE D3D11), Windows 10 build 19045 measured **60.0 fps**, 361 frames per run,
+frame p95 16.70–16.71 ms, CPU p50 3.1–3.5 ms, CPU p95 6.2–6.4 ms, 1 draw call
+and 0 culled sprites. The GPU is blocklisted by stock Edge: the browser must be
+started with `--enable-gpu --ignore-gpu-blocklist --use-angle=d3d11
+--disable-gpu-driver-bug-workarounds`. The published report also records the
+misses: 46.7 fps under WARP software rendering and 5.2 fps with stock Edge.
+Determinism is covered by tests. The Android 3,000-sprite methodology is
+documented; it is **not measured** and makes no support claim.
+
+- [Phase 1 report](docs/reports/phase-1.md)
+- [Raw benchmark](docs/reports/phase-1-hardware.json)
+- [Metrics](docs/metrics.md)
 
 ## Phase 2 — Minimal editor
 

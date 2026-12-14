@@ -9,6 +9,7 @@
   --accent-strong: #8f2c0c;
   --accent-soft: #f6e3d8;
   --accent-border: #d98a6a;
+  --accent-contrast: #fffdf8;
   --focus: #1a5cff;
 }
 
@@ -23,6 +24,7 @@
     --accent-strong: #ffc29f;
     --accent-soft: #2b1d16;
     --accent-border: #7a4a33;
+    --accent-contrast: #1b120c;
     --focus: #8ab4ff;
   }
 }

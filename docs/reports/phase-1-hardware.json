@@ -1,0 +1,89 @@
+{
+  "generatedAt": "2026-12-14T02:02:02.953Z",
+  "protocol": {
+    "warmupSeconds": 2,
+    "measureSeconds": 6,
+    "runs": 3,
+    "requestedSprites": 10000
+  },
+  "browser": {
+    "executable": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "stock": false,
+    "flags": [
+      "--enable-gpu",
+      "--ignore-gpu-blocklist",
+      "--use-angle=d3d11",
+      "--disable-gpu-driver-bug-workarounds"
+    ]
+  },
+  "page": {
+    "url": "http://localhost:4173/",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/92.0.4515.131 Safari/537.36 Edg/92.0.902.67",
+    "visibility": "visible",
+    "focused": true,
+    "viewport": {
+      "width": 1034,
+      "height": 620,
+      "dpr": 1
+    },
+    "canvas": {
+      "cssWidth": 851,
+      "cssHeight": 478,
+      "bufferWidth": 851,
+      "bufferHeight": 478
+    },
+    "hardware": {
+      "cores": 4,
+      "memoryGb": 8
+    },
+    "gpu": {
+      "vendor": "WebKit",
+      "renderer": "WebKit WebGL",
+      "unmaskedVendor": "Google Inc. (AMD)",
+      "unmaskedRenderer": "ANGLE (AMD, AMD Radeon HD 7660D Direct3D11 vs_5_0 ps_5_0, D3D11-8.17.10.1404)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+    },
+    "results": [
+      {
+        "run": 1,
+        "sprites": 10000,
+        "frames": 361,
+        "seconds": 6.015549000000001,
+        "fps": 60.01114777720204,
+        "frameP50Ms": 16.663000000000466,
+        "frameP95Ms": 16.70300000000043,
+        "cpuP50Ms": 3.5,
+        "cpuP95Ms": 6.199999999720603,
+        "drawCalls": 1,
+        "culled": 0
+      },
+      {
+        "run": 2,
+        "sprites": 10000,
+        "frames": 361,
+        "seconds": 6.015507999999998,
+        "fps": 60.01155679620077,
+        "frameP50Ms": 16.665000000000873,
+        "frameP95Ms": 16.7029999999977,
+        "cpuP50Ms": 3.1000000000931323,
+        "cpuP95Ms": 6.2999999998137355,
+        "drawCalls": 1,
+        "culled": 0
+      },
+      {
+        "run": 3,
+        "sprites": 10000,
+        "frames": 361,
+        "seconds": 6.015525000000001,
+        "fps": 60.01138720228075,
+        "frameP50Ms": 16.662000000000262,
+        "frameP95Ms": 16.710000000002765,
+        "cpuP50Ms": 3.2000000001862645,
+        "cpuP95Ms": 6.399999999906868,
+        "drawCalls": 1,
+        "culled": 0
+      }
+    ]
+  },
+  "screenshot": "C:\\Users\\Gustavo\\Documents\\Engine\\docs\\reports\\phase-1-hardware.png"
+}

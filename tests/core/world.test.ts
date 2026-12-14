@@ -102,6 +102,20 @@ describe('World', () => {
     expect(world.tick).toBe(2);
   });
 
+  it('passes the fixed step to systems and rejects invalid steps', () => {
+    const world = new World();
+    const steps: number[] = [];
+
+    world.addSystem('capture', ({ stepSeconds }) => steps.push(stepSeconds));
+    world.step(undefined, 1 / 30);
+    world.step();
+
+    expect(steps[0]).toBeCloseTo(1 / 30);
+    expect(steps[1]).toBeCloseTo(1 / 60);
+    expect(() => world.step(undefined, 0)).toThrow(WorldError);
+    expect(() => world.step(undefined, Number.NaN)).toThrow(WorldError);
+  });
+
   it('stores components with swap removal', () => {
     const world = new World();
     const first = world.createEntity();

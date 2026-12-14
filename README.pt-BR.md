@@ -4,11 +4,12 @@ Faísca é uma engine 2D de código aberto com programação em blocos, constru�
 público e por fases. O objetivo é ser acessível para iniciantes, agradável para
 equipes e honesta sobre o que suporta.
 
-> **Status: Fase 0 concluída; Fase 1 em andamento.** O repositório tem o
-> monorepo, CI verde em Windows e Linux, registros de arquitetura, skills de
-> agente e um shell de editor acessível. O núcleo do runtime está sendo
-> construído; ainda não é possível criar ou rodar jogos. Veja o
-> [ROADMAP.md](ROADMAP.md).
+> **Status: Fase 1 concluída.** O núcleo do runtime roda: loop fixo de 60 Hz,
+> ECS determinístico com componentes em objetos e em typed arrays, RNG com
+> semente, input de teclado, câmera e renderizador WebGL2 com instancing. O
+> editor demonstra 10.000 sprites em movimento com uma chamada de desenho.
+> Criar, salvar e exportar jogos ainda está por vir; a Fase 2 inicia o editor
+> mínimo. Veja o [ROADMAP.md](ROADMAP.md).
 
 Read this in [English](README.md).
 
@@ -42,8 +43,9 @@ pnpm install
 pnpm dev
 ```
 
-Abra <http://localhost:5173>. O shell da Fase 0 mostra o status do projeto e
-alterna entre português e inglês.
+Abra <http://localhost:5173>. O editor alterna entre português e inglês e inclui
+a demo de runtime da Fase 1: execute ou pause a cena, mova a câmera com WASD ou
+as setas e meça uma amostra de 6 s. Ainda não é possível criar ou salvar jogos.
 
 Verifique tudo:
 
@@ -55,15 +57,16 @@ pnpm check
 
 ## Comandos
 
-| Comando          | O que faz                                           |
-| ---------------- | --------------------------------------------------- |
-| `pnpm dev`       | Abre o shell do editor em desenvolvimento           |
-| `pnpm build`     | Compila todos os pacotes e o editor                 |
-| `pnpm lint`      | Roda ESLint e confere a formatação                  |
-| `pnpm format`    | Formata o repositório com Prettier                  |
-| `pnpm typecheck` | Confere tipos dos pacotes, testes e arquivos Svelte |
-| `pnpm test`      | Roda a suíte Vitest                                 |
-| `pnpm check`     | Portão local completo; os mesmos passos rodam na CI |
+| Comando              | O que faz                                                                        |
+| -------------------- | -------------------------------------------------------------------------------- |
+| `pnpm dev`           | Abre o shell do editor em desenvolvimento                                        |
+| `pnpm build`         | Compila todos os pacotes e o editor                                              |
+| `pnpm lint`          | Roda ESLint e confere a formatação                                               |
+| `pnpm format`        | Formata o repositório com Prettier                                               |
+| `pnpm typecheck`     | Confere tipos dos pacotes, testes e arquivos Svelte                              |
+| `pnpm test`          | Roda a suíte Vitest                                                              |
+| `pnpm bench:sprites` | Mede a demo de 10.000 sprites no Edge ou Chrome; o preview precisa estar rodando |
+| `pnpm check`         | Portão local completo; os mesmos passos rodam na CI                              |
 
 ## Estrutura
 
@@ -84,21 +87,35 @@ docs/          arquitetura, formato, métricas e ADRs
 tests/         testes de arquitetura e entre pacotes
 ```
 
-## O que funciona na Fase 0
+## O que funciona após a Fase 1
 
-- Monorepo TypeScript estrito com pnpm e Turborepo.
+- Monorepo TypeScript estrito com pnpm e Turborepo, CI verde em Windows e Linux
+  com Node 24 e 26.
 - Fronteiras de pacote verificadas por teste: `@faisca/core` não usa DOM.
-- Shell em Svelte 5, bilíngue e acessível.
-- ESLint, Prettier, Vitest e `svelte-check`.
-- Workflow de CI preparado para Windows e Linux (ainda não executado).
-- Decisões de arquitetura, matriz de plataformas e política de terceiros.
+- Loop fixo de 60 Hz com interpolação, IDs de entidade estáveis, mudanças
+  estruturais adiadas, RNG com semente e testes de estado determinístico.
+- ECS com componentes em objetos e componentes numéricos em colunas
+  f32/i32/u32; armazenamento denso com swap-remove.
+- Renderizador WebGL2 com instancing, lotes por textura, culling pela câmera,
+  limite de alta densidade e recuperação de perda de contexto.
+- Mapa de ações de teclado com snapshots de pressionado/held.
+- 10.000 sprites em movimento com uma chamada de desenho, medidos a 60,0 fps no
+  hardware nomeado; resultados de renderização por software também publicados.
+- Shell em Svelte 5, bilíngue e acessível; Lighthouse com acessibilidade e boas
+  práticas 1.0 na demo compilada.
+- 68 testes de unidade, arquitetura e interface.
 
 ## O que ainda não funciona
 
-- Loop, ECS, renderizador, input, física, áudio e blocos.
-- Salvar projetos, pré-visualizar jogos e exportar.
-- Aplicativos desktop, Android ou iOS.
-- Benchmarks de sprites e de tamanho do runtime.
+- Criar cenas e objetos, inspetor, salvar/abrir e autosave (Fase 2).
+- Blocos, validação e compilador (Fase 3).
+- Física, comportamentos de jogo, áudio, animação e partículas (Fase 4).
+- Pipeline de exportação, runtime exportado e a medição de 300 KB (Fase 5).
+- Depurador, replay e testes de jogo (Fase 6).
+- Plugins, efeitos e pathfinding (Fase 7).
+- Aplicativos desktop, Android ou iOS e instaladores (Fase 5/9).
+- A meta de 3.000 sprites no Android: só a metodologia existe; não foi medida e
+  não gera alegação de suporte.
 
 ## Documentação
 

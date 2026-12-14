@@ -19,6 +19,7 @@
     "typecheck": "tsc -b --pretty false && tsc -p tsconfig.test.json --pretty false && pnpm --filter @faisca/editor check",
     "test": "vitest run",
     "test:watch": "vitest",
+    "bench:sprites": "node tools/benchmark-sprites.mjs",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {

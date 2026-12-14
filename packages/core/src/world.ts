@@ -1,6 +1,11 @@
-import { ComponentStore, type ComponentType } from './component';
+import { ComponentStore, type ComponentStoreLike, type ComponentType } from './component';
 import { EntityAllocator, type Entity } from './entity';
 import { EMPTY_INPUT_FRAME, type InputFrame } from './input';
+import {
+  isNumericComponent,
+  NumericComponentStore,
+  type NumericComponentType,
+} from './numeric-store';
 
 export class WorldError extends Error {
   constructor(
@@ -16,6 +21,8 @@ export interface SystemContext {
   readonly world: World;
   /** Simulation tick, starting at 1 for the first step. */
   readonly tick: number;
+  /** Fixed simulation step in seconds. Systems must not use wall-clock deltas. */
+  readonly stepSeconds: number;
   readonly input: InputFrame;
 }
 
@@ -38,7 +45,7 @@ export class World {
   private readonly pendingSpawns: Entity[] = [];
   private readonly pendingSpawnSet = new Set<Entity>();
   private readonly pendingDestroySet = new Set<Entity>();
-  private readonly stores = new Map<symbol, ComponentStore<unknown>>();
+  private readonly stores = new Map<symbol, ComponentStoreLike<unknown>>();
   private readonly systems: RegisteredSystem[] = [];
   private currentTick = 0;
 
@@ -90,6 +97,27 @@ export class World {
     return this.store(type).delete(entity);
   }
 
+  /**
+   * Returns the typed-array store for a numeric component.
+   *
+   * Hot systems read and write columns through this store to avoid per-entity
+   * object allocation and map lookups per field.
+   */
+  numericStore<T extends Record<keyof T, number>>(
+    type: NumericComponentType<T>,
+  ): NumericComponentStore<T> {
+    const store = this.store(type);
+
+    if (!(store instanceof NumericComponentStore)) {
+      throw new WorldError(
+        'E_COMPONENT_KIND',
+        `Component "${type.name}" is not backed by numeric columns.`,
+      );
+    }
+
+    return store as NumericComponentStore<T>;
+  }
+
   /** Queues destruction. Components remain readable until the end of the step. */
   destroyEntity(entity: Entity): void {
     this.assertAlive(entity);
@@ -123,9 +151,13 @@ export class World {
   }
 
   /** Runs systems in registration order, then applies structural changes. */
-  step(input: InputFrame = EMPTY_INPUT_FRAME): void {
+  step(input: InputFrame = EMPTY_INPUT_FRAME, stepSeconds = 1 / 60): void {
+    if (!Number.isFinite(stepSeconds) || stepSeconds <= 0) {
+      throw new WorldError('E_STEP_SECONDS', 'stepSeconds must be a positive finite number.');
+    }
+
     this.currentTick += 1;
-    const context = { world: this, tick: this.currentTick, input };
+    const context = { world: this, tick: this.currentTick, stepSeconds, input };
 
     for (const system of this.systems) {
       system.run(context);
@@ -158,15 +190,25 @@ export class World {
     }
   }
 
-  private store<T>(type: ComponentType<T>): ComponentStore<T> {
+  private store<T>(type: ComponentType<T>): ComponentStoreLike<T> {
     const existing = this.stores.get(type.key);
 
     if (existing) {
-      return existing as ComponentStore<T>;
+      return existing as ComponentStoreLike<T>;
     }
 
-    const store = new ComponentStore<T>();
-    this.stores.set(type.key, store as ComponentStore<unknown>);
+    let store: ComponentStoreLike<T>;
+
+    if (isNumericComponent(type as unknown as ComponentType<Record<string, number>>)) {
+      const numeric = new NumericComponentStore(
+        type as unknown as NumericComponentType<Record<string, number>>,
+      );
+      store = numeric as unknown as ComponentStoreLike<T>;
+    } else {
+      store = new ComponentStore<T>();
+    }
+
+    this.stores.set(type.key, store as ComponentStoreLike<unknown>);
     return store;
   }
 

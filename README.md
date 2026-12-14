@@ -4,10 +4,12 @@ Faísca is an open-source 2D game engine with visual block programming, built in
 public and in phases. It aims to be approachable for beginners, pleasant for
 teams and honest about what it supports.
 
-> **Status: Phase 0 complete; Phase 1 in progress.** The repository has a
-> monorepo, green CI on Windows and Linux, architecture records, agent skills
-> and an accessible editor shell. The runtime core is being built; it cannot
-> create or run games yet. See [ROADMAP.md](ROADMAP.md).
+> **Status: Phase 1 complete.** The runtime core runs: fixed 60 Hz loop,
+> deterministic ECS with object and typed-array storage, seeded RNG, keyboard
+> input, camera and a WebGL2 instanced renderer. The editor demonstrates it with
+> 10,000 moving sprites and one draw call. Creating, saving and exporting games
+> is still ahead; Phase 2 starts the minimal editor. See
+> [ROADMAP.md](ROADMAP.md).
 
 Read this in [Português (Brasil)](README.pt-BR.md).
 
@@ -40,8 +42,10 @@ pnpm install
 pnpm dev
 ```
 
-Open <http://localhost:5173>. The Phase 0 shell shows the project status and
-switches between Portuguese and English.
+Open <http://localhost:5173>. The editor switches between Portuguese and English
+and includes the Phase 1 runtime demo: run or pause the scene, move the camera
+with WASD or the arrow keys, and measure a 6 s sample. No game can be created or
+saved yet.
 
 Verify everything:
 
@@ -53,15 +57,16 @@ pnpm check
 
 ## Commands
 
-| Command          | What it does                                 |
-| ---------------- | -------------------------------------------- |
-| `pnpm dev`       | Starts the editor shell in development mode  |
-| `pnpm build`     | Builds every package and the editor          |
-| `pnpm lint`      | Runs ESLint and checks formatting            |
-| `pnpm format`    | Formats the repository with Prettier         |
-| `pnpm typecheck` | Type-checks packages, tests and Svelte files |
-| `pnpm test`      | Runs the Vitest suite                        |
-| `pnpm check`     | Full local gate; the same checks run in CI   |
+| Command              | What it does                                                                   |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `pnpm dev`           | Starts the editor shell in development mode                                    |
+| `pnpm build`         | Builds every package and the editor                                            |
+| `pnpm lint`          | Runs ESLint and checks formatting                                              |
+| `pnpm format`        | Formats the repository with Prettier                                           |
+| `pnpm typecheck`     | Type-checks packages, tests and Svelte files                                   |
+| `pnpm test`          | Runs the Vitest suite                                                          |
+| `pnpm bench:sprites` | Measures the 10,000-sprite demo in Edge or Chrome; the preview must be running |
+| `pnpm check`         | Full local gate; the same checks run in CI                                     |
 
 ## Repository layout
 
@@ -82,21 +87,36 @@ docs/          architecture, format, metrics and ADRs
 tests/         architecture and cross-package tests
 ```
 
-## What works in Phase 0
+## What works after Phase 1
 
-- Strict TypeScript monorepo with pnpm and Turborepo.
+- Strict TypeScript monorepo with pnpm and Turborepo, green CI on Windows and
+  Linux with Node 24 and 26.
 - Package boundaries enforced by a test: `@faisca/core` has no DOM.
-- Bilingual, accessible Svelte 5 shell.
-- ESLint, Prettier, Vitest and `svelte-check`.
-- Cross-platform CI workflow prepared for Windows and Linux (not yet executed).
-- Architecture decisions, platform matrix and third-party policy.
+- Fixed 60 Hz loop with interpolation, stable entity IDs, deferred structural
+  changes, seeded RNG and deterministic state tests.
+- ECS with object components and numeric components backed by f32/i32/u32
+  columns; dense swap-remove storage.
+- WebGL2 instanced renderer with texture batching, camera culling, high-DPI cap
+  and context-loss recovery.
+- Keyboard action map with held/pressed snapshots.
+- 10,000 moving sprites with one draw call, measured at 60.0 fps on the named
+  hardware; software-rendering results are published too.
+- Bilingual, accessible Svelte 5 shell; Lighthouse accessibility and best
+  practices 1.0 on the built demo.
+- 68 unit, architecture and UI tests.
 
 ## What does not work yet
 
-- Game loop, ECS, renderer, input, physics, audio and blocks.
-- Saving projects, previewing games and exporting.
-- Desktop, Android or iOS apps.
-- Performance benchmarks for sprites or runtime size.
+- Creating scenes and objects, inspector, save/open and autosave (Phase 2).
+- Blocks, validation and the compiler (Phase 3).
+- Physics, gameplay behaviors, audio, animation and particles (Phase 4).
+- Export pipeline, exported game runtime and its 300 KB size measurement
+  (Phase 5).
+- Debugger, replay and game tests (Phase 6).
+- Plugins, effects and pathfinding (Phase 7).
+- Desktop, Android or iOS apps and installers (Phase 5/9).
+- The Android 3,000-sprite target: only the methodology exists; it is not
+  measured and makes no support claim.
 
 ## Documentation
 

@@ -1,8 +1,10 @@
 # Architecture
 
-**Status:** Phase 0 charter. The runtime is not implemented yet. This document
-records the boundaries and the intended data flow so later phases do not invent
-conflicting ones.
+**Status:** Phase 1 accepted (2026-12-13). `@faisca/core`, `@faisca/input` and
+`@faisca/render` are implemented and the editor embeds a runtime demo. The
+project editor, blocks, gameplay, physics, audio, plugins and export are still
+planned; this document records both what exists and the constraints for later
+phases.
 
 ## Goals
 
@@ -70,7 +72,8 @@ graph TD
 ```
 
 `project`, `runtime` and `cli` are planned and will be added by ADR when their
-phase starts. Until then, they are not workspace packages.
+phase starts. Until then, they are not workspace packages. `core`, `input` and
+`render` are implemented; the remaining runtime packages are still skeletons.
 
 ## Boundaries
 
@@ -95,25 +98,41 @@ for `core`. New edges require an ADR and an update to the test.
 ### Time
 
 - Simulation runs at a fixed **60 Hz** step. Time is measured in integer ticks;
-  seconds are derived for public APIs.
-- The accumulator is clamped to a small number of steps (planned: 5) to avoid a
-  spiral of death after a stall.
-- Rendering interpolates between the previous and current simulation state.
+  seconds are derived for public APIs through `stepSeconds`.
+- The accumulator is clamped to **5 steps** to avoid a spiral of death after a
+  stall.
+- Rendering interpolates between the previous and current simulation state with
+  the loop alpha.
 - Pausing does not advance ticks. Replay records ticks, not wall-clock time.
 
 ### ECS
 
-- Hot components use typed arrays in a structure-of-arrays layout; cold data may
-  use objects.
+- Two storages: `defineComponent` keeps object values; `defineNumericComponent`
+  keeps f32/i32/u32 structure-of-arrays columns.
+- Both use dense arrays with swap-remove deletion and an entity-to-row map.
+  Numeric systems read a column once and iterate by dense index; `get` returns
+  an object snapshot and is not a hot-path API.
 - Entity IDs are stable and never reused. Iteration order is deterministic.
 - Creating or destroying an entity queues a structural change applied at the end
   of the step, never in the middle of a system iteration.
-- Systems declare which components they read and write. No hidden global state.
-- Allocation in per-frame paths is forbidden; use pools and reusable buffers.
+- Systems are named functions that receive `{ world, tick, stepSeconds, input }`.
+  Explicit read/write declarations are planned; there is no hidden mutable
+  global state.
+- Per-frame allocation is avoided in the runtime demo by reusing column
+  references and one sprite quad. It is a review target, not a compiler
+  guarantee.
+
+### Input
+
+- `InputMap` binds physical key codes to named actions, capped at 31 actions.
+- `InputState` exposes held and pressed snapshots per fixed step; the keyboard
+  adapter attaches to a canvas and can prevent default scrolling.
+- Pointer, touch, gamepad and text input are planned.
 
 ### Determinism
 
-- Simulation uses a seeded PRNG. `Math.random` is forbidden in gameplay code.
+- Simulation uses the seeded Mulberry32 generator (`createRng`). `Math.random`
+  is forbidden in gameplay code.
 - Same seed plus same inputs produces the same state within the same build and
   platform.
 - Cross-platform bit-exact determinism is a best-effort goal. `Math` functions
@@ -125,13 +144,17 @@ for `core`. New edges require an ADR and an update to the test.
 
 - WebGL2 is the baseline. WebGPU is an optional later backend behind a feature
   flag and capability detection.
-- Sprites are batched by texture, blend mode and scissor rectangle; instancing
-  is used for repeated sprites.
-- Texture atlases include padding to prevent bleeding.
-- Off-screen entities are culled before drawing.
-- Context loss and restoration are handled explicitly.
-- Pixel-art mode uses nearest filtering and snapped positions.
-- A low-quality mode is available when GPU capabilities or frame time demand it.
+- Sprites are instanced quads, batched per texture. One texture means one draw
+  call per frame; blend-mode/scissor batching and atlas packing are planned.
+- Texture atlases will include padding to prevent bleeding; asset cooking is a
+  Phase 5 deliverable.
+- Off-screen entities are culled against the camera in world units before
+  instance writes.
+- Context loss and restoration are handled explicitly; textures and buffers are
+  recreated from their sources.
+- Pixel-art mode uses nearest filtering. Position snapping and a low-quality
+  mode are planned.
+- The drawing buffer is capped at device pixel ratio 2 by default.
 
 ### Blocks and code
 
@@ -161,7 +184,8 @@ static ESM game bundle
 - The editor framework, Blockly and editor UI are never part of a game bundle.
 - Asset cooking produces an atlas, compressed images where supported, audio
   variants and a manifest with hashes.
-- The runtime size budget is enforced by CI from Phase 1 onward.
+- The runtime size budget is enforced by CI from Phase 5, when an exported game
+  bundle exists. The editor bundle is not a runtime measurement.
 - No `eval`, no remote code by default, optional source maps in debug builds.
 
 ## Project data flow
@@ -190,9 +214,11 @@ Phase 2 deliverable.
 - Signing keys, store credentials and AI keys never enter the repository.
 - Exported games are static code; remote code loading is opt-in and explicit.
 
-## Phase 0 scope
+## Phase 0 and Phase 1 scope
 
 Phase 0 contains the package skeletons, the accessible editor shell, the i18n
-foundation and the architecture tests. No runtime, renderer, block compiler or
-exporter exists yet. The next phase implements the loop, ECS, WebGL2 and input
-against this charter.
+foundation and the architecture tests. Phase 1 implements the fixed loop, the
+object and typed-array ECS, scenes, seeded RNG, keyboard input, camera and the
+WebGL2 instanced renderer, demonstrated by the 10,000-sprite scene in the
+editor. No block compiler, gameplay system or exporter exists yet. Phase 2 adds
+the project model, scenes, objects, inspector, save/open and preview.

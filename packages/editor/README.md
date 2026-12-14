@@ -1,8 +1,9 @@
 # @faisca/editor
 
-The Faísca editor. Phase 0 contains only the accessible Svelte 5 shell, the
-bilingual interface and the foundation checks. It cannot create or run games
-yet.
+The Faísca editor. Phase 0 contains the accessible Svelte 5 shell and bilingual
+interface. Phase 1 adds the runtime demo: 10,000 moving sprites on the real
+fixed-step loop, camera input, live statistics and a 6 s benchmark. The editor
+still cannot create, save or export games; that starts in Phase 2.
 
 ## Commands
 
@@ -13,4 +14,6 @@ pnpm --filter @faisca/editor preview
 pnpm --filter @faisca/editor check
 ```
 
-`pnpm dev` from the repository root is a shortcut for the first command.
+`pnpm dev` from the repository root is a shortcut for the first command. With
+the preview running, `pnpm bench:sprites` measures the demo in Edge or Chrome;
+see [tools/README.md](../../tools/README.md).

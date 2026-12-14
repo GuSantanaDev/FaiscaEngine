@@ -5,15 +5,23 @@ the real numbers, including misses, and never change a target silently.
 
 ## Targets
 
-| Metric                                           | Target                        | Status                  |
-| ------------------------------------------------ | ----------------------------- | ----------------------- |
-| Exported game runtime, empty scene, gzip         | under 300 KB                  | Not measured; Phase 1/5 |
-| Moving sprites at 60 fps, desktop                | 10,000                        | Not measured; Phase 1   |
-| Moving sprites at 60 fps, mid-range Android      | 3,000                         | Not measured; Phase 1/5 |
-| Editor ready, cold cache, ordinary PC            | under 3 s                     | Not measured; Phase 2   |
-| New project to first walking character, beginner | under 5 min                   | Not measured; Phase 8   |
-| Preview after a block change                     | under 500 ms, state preserved | Not measured; Phase 3   |
-| Offline editing                                  | 100% of editing features      | Not measured; Phase 2/5 |
+| Metric                                           | Target                        | Status                                           |
+| ------------------------------------------------ | ----------------------------- | ------------------------------------------------ |
+| Exported game runtime, empty scene, gzip         | under 300 KB                  | Blocked on the Phase 5 export pipeline           |
+| Moving sprites at 60 fps, desktop                | 10,000                        | Met on named hardware; software rendering misses |
+| Moving sprites at 60 fps, mid-range Android      | 3,000                         | Methodology only; not measured, no support claim |
+| Editor ready, cold cache, ordinary PC            | under 3 s                     | Not measured; Phase 2                            |
+| New project to first walking character, beginner | under 5 min                   | Not measured; Phase 8                            |
+| Preview after a block change                     | under 500 ms, state preserved | Not measured; Phase 3                            |
+| Offline editing                                  | 100% of editing features      | Not measured; Phase 2/5                          |
+
+The desktop target is met on the named GPU below only when Chromium is allowed
+to use it. On that machine the stock browser blocklists the 2012-era driver and
+falls back to SwiftShader at 5.2 fps. The 60 fps row is hardware evidence, not a
+promise for every default browser configuration.
+
+The editor bundle is **not** the game runtime. Do not compare its size with the
+300 KB runtime budget. That budget needs an exported game artifact from Phase 5.
 
 ## Measurement protocol
 
@@ -32,7 +40,90 @@ Authoritative performance numbers must come from named hardware. GitHub-hosted
 runners are useful for regressions and size gates, not for publishing final fps
 claims.
 
+The sprite scenario is the Phase 1 runtime demo: 10,000 moving sprites in a
+1600×900 world, one solid white texture, per-sprite vertex tint, camera culling
+and one instanced draw call. Each measurement uses 2 s of warmup followed by 6 s
+of sampling at the display refresh rate. CPU time covers simulation and instance
+assembly on the main thread; browsers do not expose GPU time through WebGL2
+without vendor extensions, so none is reported.
+
+Reproduce with:
+
+```bash
+pnpm --filter @faisca/editor build
+pnpm --filter @faisca/editor preview
+pnpm bench:sprites -- --runs 3 \
+  --json docs/reports/phase-1-hardware.json \
+  --screenshot docs/reports/phase-1-hardware.png
+```
+
+Pause other animated tabs before measuring: a second tab running the same demo
+on WARP reduced one series to about 58 fps. The published series was collected
+with no other renderer active.
+
+## Phase 1 measurements
+
+**Date:** 2026-12-14. **Build:** `pnpm --filter @faisca/editor build`; editor
+bundle including the demo, not a runtime artifact.
+
+**Machine:** AMD A10-5800K (2 cores / 4 threads), 16 GB RAM, Windows 10 Pro
+build 19045. **GPU:** AMD Radeon HD 7660D, ANGLE D3D11, driver 8.17.10.1404.
+**Browser:** Microsoft Edge 92.0.902.67 (Chromium 92.0.4515.131), window
+1034×620, canvas 851×478, device pixel ratio 1. Edge was started with
+`--enable-gpu --ignore-gpu-blocklist --use-angle=d3d11
+--disable-gpu-driver-bug-workarounds`.
+
+| Run | Sprites | Frames | FPS  | Frame p50 | Frame p95 | CPU p50 | CPU p95 | Draw calls | Culled |
+| --- | ------- | ------ | ---- | --------- | --------- | ------- | ------- | ---------- | ------ |
+| 1   | 10,000  | 361    | 60.0 | 16.66 ms  | 16.70 ms  | 3.5 ms  | 6.2 ms  | 1          | 0      |
+| 2   | 10,000  | 361    | 60.0 | 16.67 ms  | 16.70 ms  | 3.1 ms  | 6.3 ms  | 1          | 0      |
+| 3   | 10,000  | 361    | 60.0 | 16.66 ms  | 16.71 ms  | 3.2 ms  | 6.4 ms  | 1          | 0      |
+
+Raw report: [phase-1-hardware.json](reports/phase-1-hardware.json). Screenshot:
+[phase-1-hardware.png](reports/phase-1-hardware.png).
+
+CPU time scales with the sprite count: p50 0.4 ms at 1,000 sprites and 1.6 ms at
+5,000 (one 6 s run each), versus 3.1–3.5 ms at 10,000. All ran at 60.0 fps with
+one draw call.
+
+Related measurements on the same machine:
+
+| Scenario                               | Result                                                    | Notes                                                           |
+| -------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------- |
+| Empty requestAnimationFrame loop       | 60.24 fps, p50/p95 16.7 ms                                | Browser ceiling, same tab                                       |
+| 10,000 sprites, in-app Chromium (WARP) | 46.7 fps avg, frame p50/p95 16.7/33.4 ms, CPU 4.3/9.2 ms  | Microsoft Basic Render Driver, software rasterizer, 1 draw call |
+| 10,000 sprites, stock Edge             | 5.2 fps                                                   | Driver blocklisted, SwiftShader fallback; no 60 fps claim       |
+| Editor bundle, production              | 91.63 kB JS + 7.90 kB CSS + 0.76 kB HTML                  | 32.14 + 2.26 + 0.43 = 34.83 kB gzip total; editor, not runtime  |
+| Unit and architecture tests            | 68 tests in 10 files, 2.75 s                              | Includes ECS determinism and typed-array storage                |
+| `pnpm check`                           | 34.4 s                                                    | Local run: lint, types, tests and production build              |
+| Accessibility audit of the built demo  | Lighthouse accessibility 1.0, best practices 1.0, SEO 0.8 | Chromium 152; SEO loss is a preview `robots.txt` fallback       |
+
+The WARP and SwiftShader rows are below the 60 fps target and stay published.
+They show that software rasterization is not a supported performance path for
+10,000 sprites. The hardware row is the only basis for the desktop claim.
+
+### Android methodology
+
+No Android device or Android toolchain is available in this environment, so the
+3,000-sprite target has **no measured result and no support claim**.
+
+When a device is available, run the same demo build and record:
+
+- device model, SoC, RAM, Android version, Chrome/WebView version and screen
+  resolution; target class is a 2022–2023 mid-range phone at 1080p;
+- 3,000 sprites, 2 s warmup and 6 s sampling, three runs;
+- battery at 50–80%, unplugged, device idle for 10 minutes, screen brightness
+  fixed, no other apps, thermal state noted before and after;
+- p50/p95 frame time, CPU time, draw calls and culled sprites; GPU time is not
+  exposed by WebGL2, so it is not claimed;
+- whether the browser used hardware WebGL or a software fallback.
+
+Publish the raw report and update `PLATFORMS.md`. Until then, any statement that
+Android runs 3,000 sprites is unsupported.
+
 ## Phase 0 measurements
+
+Historical; collected before the runtime existed.
 
 **Machine:** AMD A10-5800K (2 cores / 4 threads), 16 GB RAM, Windows 10 Pro
 build 19045. Node 26.15.0, pnpm 12.29.0.
@@ -51,31 +142,39 @@ build 19045. Node 26.15.0, pnpm 12.29.0.
 | Editor browser check       | Passed                       | Chromium 152.0.7977.167, 1000×700, pt-BR/en, skip link, no console errors |
 | GitHub Actions CI          | Green                        | Run 49171747137; Ubuntu/Windows × Node 24/26; 26–80 s per job             |
 
-Phase 0 has no game runtime, so the 300 KB, 10,000 sprite and 3,000 Android
-targets are explicitly **not measured**. Do not treat the editor shell size as a
-runtime size result.
+Phase 0 had no game runtime, so the 300 KB, 10,000 sprite and 3,000 Android
+targets were explicitly **not measured**.
 
 ## Planned benchmark scenarios
 
 1. **Empty runtime:** one scene, no assets, one sprite; gzip artifact size.
-2. **Desktop sprites:** 10,000 animated sprites in one atlas and in many
-   textures; CPU and GPU frame time, draw calls.
-3. **Android sprites:** 3,000 sprites on a named mid-range device; thermal state
-   and battery mode recorded.
+   Blocked on Phase 5.
+2. **Desktop sprites:** done for one texture and one instanced draw call; many
+   textures, blend modes and atlas packing still to measure.
+3. **Android sprites:** methodology above; no device yet.
 4. **Editor cold start:** fresh browser profile, empty service-worker cache,
-   local project; time to interactive.
+   local project; time to interactive. Phase 2.
 5. **Preview latency:** edit one block, measure compile + hot-swap + first frame;
-   state preservation checked.
+   state preservation checked. Phase 3.
 6. **Offline audit:** every editing command works with the network disabled.
+   Phase 2/5.
 
 ## CI gates
 
-- Bundle size: fails above the current budget from Phase 1.
-- Performance: benchmark job with a documented tolerance; a regression above
-  10% must be reported and justified.
-- No editor-only package may appear in a game bundle; the bundle check verifies
-  the module graph.
-- Size and benchmark artifacts are attached to the CI run.
+Current CI runs lint, types, tests and the production build on Ubuntu/Windows
+with Node 24/26, and uploads the editor build. Performance and size gates are
+not automated yet:
+
+- Bundle size: enforce the 300 KB gzip runtime budget when Phase 5 produces an
+  exported game. The editor bundle needs its own budget once the project editor
+  lands; the current demo size is recorded above.
+- Performance: a benchmark job with a documented tolerance is planned. A
+  regression above 10% must be reported and justified; the sprite benchmark is
+  manual today.
+- No editor-only package may appear in a game bundle; the export module-graph
+  check is a Phase 5 deliverable.
+- Size and benchmark artifacts will be attached to the CI run when those gates
+  exist. The editor build artifact is uploaded today.
 
 ## Reporting
 

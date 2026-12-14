@@ -102,14 +102,14 @@ export class Game {
 
     const plainFrame = typeof input === 'function' ? null : input;
 
-    return this.loop.advance(deltaSeconds, (_stepSeconds, stepIndex) => {
+    return this.loop.advance(deltaSeconds, (stepSeconds, stepIndex) => {
       const frame =
         typeof input === 'function'
           ? input()
           : stepIndex === 0
             ? plainFrame!
             : { held: plainFrame!.held, pressed: 0 };
-      this.currentScene?.world.step(frame);
+      this.currentScene?.world.step(frame, stepSeconds);
     });
   }
 }

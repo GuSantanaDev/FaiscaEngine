@@ -301,6 +301,15 @@ importers:
 
   packages/editor:
     dependencies:
+      '@faisca/core':
+        specifier: workspace:*
+        version: link:../core
+      '@faisca/input':
+        specifier: workspace:*
+        version: link:../input
+      '@faisca/render':
+        specifier: workspace:*
+        version: link:../render
       svelte:
         specifier: 'catalog:'
         version: 5.61.0(@typescript-eslint/types@8.75.0)

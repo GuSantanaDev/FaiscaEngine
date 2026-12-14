@@ -1,5 +1,6 @@
 <script lang="ts">
   import { detectLocale, messages, type Locale } from './lib/i18n';
+  import RuntimeDemo from './lib/runtime/RuntimeDemo.svelte';
 
   const initialLocale = detectLocale([...navigator.languages, navigator.language]);
 
@@ -56,13 +57,17 @@
       <p class="lede">{m['phase.description']}</p>
     </section>
 
+    <RuntimeDemo {locale} {m} />
+
     <div class="grid">
       <section class="card" aria-labelledby="works-title">
         <h3 id="works-title">{m['status.works']}</h3>
         <ul>
           <li>{m['status.works.monorepo']}</li>
           <li>{m['status.works.ci']}</li>
-          <li>{m['status.works.i18n']}</li>
+          <li>{m['status.works.runtime']}</li>
+          <li>{m['status.works.render']}</li>
+          <li>{m['status.works.input']}</li>
           <li>{m['status.works.a11y']}</li>
         </ul>
       </section>

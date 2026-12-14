@@ -6,6 +6,8 @@ as supported because it merely compiles or because a framework claims support.
 Legend:
 
 - **Tested**: built and exercised on real hardware, with date and environment.
+- **Tested (below target)**: ran on real hardware or a named software renderer,
+  but missed the stated performance target. The number stays published.
 - **Builds, not tested**: compiles or packages, but the runtime flow was not
   exercised.
 - **Planned**: not implemented yet.
@@ -23,6 +25,24 @@ Legend:
 | macOS — Tauri 2   | Not implemented | —          | Requires macOS and Xcode                                                                                                                                | Planned, Phase 5      |
 | Android — Tauri 2 | Not implemented | —          | Requires Android SDK/NDK and JDK                                                                                                                        | Planned, Phase 5      |
 | iOS — Tauri 2     | Not implemented | —          | Requires macOS and Xcode                                                                                                                                | Planned after Android |
+
+## Runtime (Phase 1)
+
+The runtime demo runs inside the editor on a real WebGL2 context. It is not an
+exported game and does not test the export pipeline.
+
+| Target                          | Build          | Run        | Evidence                                                                                                                                                                                                   | Status                |
+| ------------------------------- | -------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| WebGL2 — Chromium, hardware GPU | Yes            | Yes        | 2026-12-13, Windows 10 build 19045, Edge 92/Chromium 92, AMD Radeon HD 7660D ANGLE D3D11, 10,000 sprites: 60.0 fps in 3 runs, frame p95 16.7 ms, 1 draw call; [report](docs/reports/phase-1-hardware.json) | Tested                |
+| WebGL2 — Chromium, WARP         | Yes            | Yes        | Same date, Chromium 152 in-app, Microsoft Basic Render Driver: 46.7 fps avg, frame p95 33.4 ms, 1 draw call                                                                                                | Tested (below target) |
+| WebGL2 — Chromium, stock Edge   | Yes            | Yes        | Same machine and date, default flags: GPU blocklisted, SwiftShader fallback, 5.2 fps                                                                                                                       | Tested (below target) |
+| WebGL2 — Firefox                | Via same build | Not tested | —                                                                                                                                                                                                          | Not tested            |
+| WebGL2 — Safari                 | Via same build | Not tested | —                                                                                                                                                                                                          | Not tested            |
+| Android — Chrome/WebView        | Not built      | Not tested | Methodology recorded in [metrics](docs/metrics.md); 3,000 sprites not measured, no support claim                                                                                                           | Not tested            |
+
+The 60 fps row requires bypassing Chromium's GPU blocklist on this 2012-era
+driver. It is evidence for the renderer on named hardware, not a claim that the
+default browser configuration reaches 60 fps on that machine.
 
 ## Export pipeline
 

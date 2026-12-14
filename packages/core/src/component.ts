@@ -4,8 +4,20 @@ import type { Entity } from './entity';
 export interface ComponentType<T> {
   readonly name: string;
   readonly key: symbol;
+  /** Storage strategy selected by the definition helper. */
+  readonly kind: 'object' | 'numeric';
   /** Phantom type used only by TypeScript. */
   readonly __type?: T;
+}
+
+/** Common surface of object and typed-array component stores. */
+export interface ComponentStoreLike<T> {
+  readonly size: number;
+  set(entity: Entity, value: T): void;
+  get(entity: Entity): T | undefined;
+  has(entity: Entity): boolean;
+  delete(entity: Entity): boolean;
+  clear(): void;
 }
 
 export function defineComponent<T>(name: string): ComponentType<T> {
@@ -13,7 +25,7 @@ export function defineComponent<T>(name: string): ComponentType<T> {
     throw new Error('Component name must not be empty.');
   }
 
-  return Object.freeze({ name, key: Symbol(name) });
+  return Object.freeze({ name, key: Symbol(name), kind: 'object' as const });
 }
 
 /**
@@ -22,7 +34,7 @@ export function defineComponent<T>(name: string): ComponentType<T> {
  * The entity and value arrays stay contiguous for iteration. The map provides
  * O(1) lookup by stable entity ID.
  */
-export class ComponentStore<T> {
+export class ComponentStore<T> implements ComponentStoreLike<T> {
   private readonly indices = new Map<Entity, number>();
   private readonly denseEntities: Entity[] = [];
   private readonly denseValues: T[] = [];

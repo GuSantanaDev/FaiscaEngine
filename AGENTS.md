@@ -2,9 +2,11 @@
 
 Faísca is a 2D game engine with visual block programming. Phase 0 is accepted:
 `pnpm check` is green locally and in GitHub Actions on Ubuntu/Windows with Node
-24/26. Phase 1 (runtime core) is in progress. The repository has the monorepo,
-CI, ADRs, agent skills, package boundaries and an accessible editor shell. The
-game runtime does not exist yet.
+24/26. Phase 1 (runtime core) is accepted: the fixed 60 Hz loop, deterministic
+ECS with object and typed-array components, seeded RNG, input, camera and WebGL2
+instanced renderer run in the editor demo at 10,000 sprites. The project editor,
+blocks, gameplay and export do not exist yet; the game creation workflow starts
+in Phase 2.
 
 ## Current decisions
 
@@ -15,17 +17,20 @@ game runtime does not exist yet.
 - Package scope: `@faisca/*`.
 - Toolchain: pnpm 12, Node 24+ (26 LTS recommended), TypeScript 6.0,
   Turborepo, Vite, Vitest, ESLint, Prettier.
-- No Blockly, Tauri, Box2D or game runtime dependency is installed yet.
+- No Blockly, Tauri or Box2D dependency is installed yet. `@faisca/core`,
+  `@faisca/input` and `@faisca/render` are implemented; the other runtime
+  packages are still skeletons.
 
 ## Commands
 
 ```bash
-pnpm dev          # editor shell
-pnpm build        # all packages + editor
-pnpm lint         # ESLint + Prettier check
-pnpm typecheck    # tsc project references + tests + svelte-check
-pnpm test         # Vitest
-pnpm check        # full local gate
+pnpm dev           # editor shell
+pnpm build         # all packages + editor
+pnpm lint          # ESLint + Prettier check
+pnpm typecheck     # tsc project references + tests + svelte-check
+pnpm test          # Vitest
+pnpm bench:sprites # preview benchmark, see tools/README.md
+pnpm check         # full local gate
 ```
 
 On Windows, if PowerShell blocks `pnpm.ps1`, use `pnpm.cmd`.
