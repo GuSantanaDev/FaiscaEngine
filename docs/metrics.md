@@ -63,8 +63,10 @@ with no other renderer active.
 
 ## Phase 1 measurements
 
-**Date:** 2026-12-14. **Build:** `pnpm --filter @faisca/editor build`; editor
-bundle including the demo, not a runtime artifact.
+**Date:** 2026-12-13 local time (report generated 2026-12-14T02:02Z).
+**Source:** [`e2ec87f`](https://github.com/GuSantanaDev/FaiscaEngine/commit/e2ec87f156b9415db219b358d1ea5c2706d389b9).
+**Build:** `pnpm --filter @faisca/editor build`; editor bundle including the
+demo, not a runtime artifact.
 
 **Machine:** AMD A10-5800K (2 cores / 4 threads), 16 GB RAM, Windows 10 Pro
 build 19045. **GPU:** AMD Radeon HD 7660D, ANGLE D3D11, driver 8.17.10.1404.
@@ -97,6 +99,7 @@ Related measurements on the same machine:
 | Unit and architecture tests            | 68 tests in 10 files, 2.75 s                              | Includes ECS determinism and typed-array storage                |
 | `pnpm check`                           | 34.4 s                                                    | Local run: lint, types, tests and production build              |
 | Accessibility audit of the built demo  | Lighthouse accessibility 1.0, best practices 1.0, SEO 0.8 | Chromium 152; SEO loss is a preview `robots.txt` fallback       |
+| GitHub Actions CI                      | Green                                                     | Run 49176981227; Ubuntu/Windows × Node 24/26, commit `e2ec87f`  |
 
 The WARP and SwiftShader rows are below the 60 fps target and stay published.
 They show that software rasterization is not a supported performance path for

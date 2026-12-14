@@ -1,6 +1,8 @@
 # Phase 1 report — Runtime core
 
 **Status:** accepted 2026-12-13.
+**Source:** [`e2ec87f`](https://github.com/GuSantanaDev/FaiscaEngine/commit/e2ec87f156b9415db219b358d1ea5c2706d389b9).
+**CI:** [run 49176981227](https://github.com/GuSantanaDev/FaiscaEngine/actions/runs/49176981227), green on Ubuntu and Windows with Node 24 and 26.
 **Scope:** fixed-step loop, deterministic ECS with typed arrays, scenes, seeded
 RNG, keyboard input, camera, WebGL2 instancing/batching and culling.
 **Build:** `pnpm --filter @faisca/editor build`.

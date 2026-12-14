@@ -1,5 +1,6 @@
 {
   "generatedAt": "2026-12-14T02:02:02.953Z",
+  "sourceCommit": "e2ec87f156b9415db219b358d1ea5c2706d389b9",
   "protocol": {
     "warmupSeconds": 2,
     "measureSeconds": 6,
