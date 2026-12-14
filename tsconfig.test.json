@@ -6,7 +6,12 @@
     "declarationMap": false,
     "sourceMap": false,
     "types": ["node"],
-    "lib": ["ES2022"]
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "paths": {
+      "@faisca/core": ["./packages/core/src/index.ts"],
+      "@faisca/input": ["./packages/input/src/index.ts"],
+      "@faisca/render": ["./packages/render/src/index.ts"]
+    }
   },
   "include": ["tests/**/*.ts", "packages/editor/src/lib/i18n/**/*.ts", "vitest.config.ts"]
 }
