@@ -1,0 +1,228 @@
+{
+  "generatedAt": "2026-12-14T14:53:30.803Z",
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/92.0.4515.131 Safari/537.36 Edg/92.0.902.67",
+  "viewport": {
+    "width": 1364,
+    "height": 700,
+    "dpr": 1
+  },
+  "initial": {
+    "formatVersion": 3,
+    "sheetId": "evs_01a2750b-2076-7235-9796-fcf9826cf510",
+    "sheetName": "Events",
+    "variables": 0,
+    "events": 0
+  },
+  "openEvents": {
+    "pressed": "true",
+    "scenePressed": "false",
+    "panel": true,
+    "title": "Folha de eventos",
+    "emptyTitle": "Nenhum evento nesta folha",
+    "sheetName": "Events",
+    "inspectorVisible": false,
+    "variablesHint": "Nenhuma variável. Placar, vida e estados podem ficar aqui."
+  },
+  "variables": {
+    "rows": 2,
+    "variables": [
+      {
+        "id": "var_01a2750b-2b76-762a-8e2d-bb1693428190",
+        "name": "Score",
+        "type": "number",
+        "initial": 10
+      },
+      {
+        "id": "var_01a2750b-2e3c-70ca-aa49-f66bee5d6b22",
+        "name": "Label",
+        "type": "text",
+        "initial": "Hi"
+      }
+    ],
+    "status": "Sem erros"
+  },
+  "picker": {
+    "open": true,
+    "role": "dialog",
+    "modal": "true",
+    "title": "Escolher gatilho ou condição",
+    "options": [
+      "trigger.start",
+      "trigger.tick",
+      "trigger.key",
+      "trigger.timer",
+      "condition.compareVariable",
+      "condition.objectCount",
+      "condition.randomChance",
+      "condition.visible",
+      "condition.overlapping",
+      "condition.keyDown"
+    ],
+    "focused": "picker-option svelte-ps9406",
+    "focusedType": "trigger.start"
+  },
+  "pickerEscape": {
+    "focusBefore": "trigger.start",
+    "open": false,
+    "focusRestored": true
+  },
+  "eventSetup": {
+    "conditionOptions": 10,
+    "compareOptions": 10,
+    "variableOptions": 15,
+    "logOptions": 15,
+    "cards": 3,
+    "warnings": ["Este evento não tem gatilho nem condição.", "Este evento não tem ação."],
+    "blockTypes": [
+      "trigger.start",
+      "condition.compareVariable",
+      "action.addVariable",
+      "action.log"
+    ],
+    "triggerBadge": true
+  },
+  "stored": {
+    "formatVersion": 3,
+    "sheetId": "evs_01a2750b-2076-7235-9796-fcf9826cf510",
+    "sheetName": "Events",
+    "variables": [
+      {
+        "id": "var_01a2750b-2b76-762a-8e2d-bb1693428190",
+        "name": "Score",
+        "type": "number",
+        "initial": 10
+      },
+      {
+        "id": "var_01a2750b-2e3c-70ca-aa49-f66bee5d6b22",
+        "name": "Label",
+        "type": "text",
+        "initial": "Hi"
+      }
+    ],
+    "events": [
+      {
+        "id": "evt_01a2750b-42c9-7623-9aa5-b7169e3bf763",
+        "enabled": false,
+        "comment": "Segundo evento",
+        "conditions": [],
+        "actions": []
+      },
+      {
+        "id": "evt_01a2750b-3387-7e9a-9872-2175cbd6dbb9",
+        "enabled": true,
+        "comment": "",
+        "conditions": [
+          {
+            "id": "blk_01a2750b-3860-7b46-a6ff-0bf0c18a5026",
+            "type": "trigger.start",
+            "params": {}
+          },
+          {
+            "id": "blk_01a2750b-3a30-7ce1-aad9-e9aa5874266b",
+            "type": "condition.compareVariable",
+            "params": {
+              "operator": "gte",
+              "value": "10",
+              "variable": "var_01a2750b-2b76-762a-8e2d-bb1693428190"
+            }
+          }
+        ],
+        "actions": [
+          {
+            "id": "blk_01a2750b-3c13-7916-8c8b-f27fe0ea494e",
+            "type": "action.addVariable",
+            "params": {
+              "amount": 5,
+              "variable": "var_01a2750b-2b76-762a-8e2d-bb1693428190"
+            }
+          },
+          {
+            "id": "blk_01a2750b-3dec-7054-b870-47a53eb4747f",
+            "type": "action.log",
+            "params": {
+              "message": "Olá, eventos!"
+            }
+          }
+        ]
+      },
+      {
+        "id": "evt_01a2750b-46b4-78d2-a8f9-25342477dce4",
+        "enabled": true,
+        "comment": "",
+        "conditions": [],
+        "actions": []
+      }
+    ],
+    "bytes": 3741
+  },
+  "undoRedo": {
+    "before": 3,
+    "afterUndo": 2,
+    "afterRedo": 3
+  },
+  "sceneView": {
+    "pressed": "true",
+    "canvas": true,
+    "inspector": true,
+    "eventPanel": false,
+    "previewOpen": true,
+    "previewCanvas": true,
+    "previewError": false,
+    "previewClosed": true
+  },
+  "persisted": {
+    "formatVersion": 3,
+    "variables": ["Score", "Label"],
+    "initialValues": [10, "Hi"],
+    "events": 3,
+    "cards": 3,
+    "sheetName": "Events",
+    "comments": ["Segundo evento", "", ""],
+    "validations": ["Sem erros"]
+  },
+  "mobile": {
+    "width": 390,
+    "scrollWidth": 390,
+    "eventSheet": true,
+    "eventWidth": 390,
+    "cards": 3
+  },
+  "zoom200": {
+    "width": 682,
+    "scrollWidth": 672,
+    "eventSheet": true
+  },
+  "checks": {
+    "initialFormat": true,
+    "initialSheet": true,
+    "eventsView": true,
+    "initialEmpty": true,
+    "variableRows": true,
+    "variableTypes": true,
+    "noValidationErrors": true,
+    "picker": true,
+    "pickerEscape": true,
+    "pickerActions": true,
+    "eventBuild": true,
+    "blocks": true,
+    "blockIds": true,
+    "eventIds": true,
+    "compiledData": true,
+    "order": true,
+    "undoRedo": true,
+    "sceneView": true,
+    "preview": true,
+    "persisted": true,
+    "mobile": true,
+    "zoom200": true,
+    "noConsoleErrors": true
+  },
+  "consoleErrors": [],
+  "screenshots": [
+    "editor-events-picker.png",
+    "editor-events-desktop.png",
+    "editor-events-warnings.png",
+    "editor-events-mobile.png"
+  ],
+  "result": "pass"
+}

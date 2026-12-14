@@ -11,6 +11,7 @@ export default defineConfig({
       '@faisca/core': source('core'),
       '@faisca/input': source('input'),
       '@faisca/project': source('project'),
+      '@faisca/blocks': source('blocks'),
       '@faisca/render': source('render'),
     },
   },

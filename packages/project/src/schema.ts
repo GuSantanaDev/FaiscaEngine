@@ -11,9 +11,12 @@ import {
   type PropertyMap,
 } from './properties';
 
-export const PROJECT_FORMAT_VERSION = 2;
+export const PROJECT_FORMAT_VERSION = 3;
 export const MIN_RESOLUTION = 16;
 export const MAX_RESOLUTION = 16_384;
+export const MAX_EVENT_SHEET_VARIABLES = 200;
+export const MAX_EVENT_SHEET_EVENTS = 1000;
+export const MAX_EVENT_BLOCKS = 200;
 
 export type ProjectLocale = 'pt-BR' | 'en';
 
@@ -31,6 +34,37 @@ export interface ProjectFile {
   settings: ProjectSettings;
   scenes: string[];
   objects: string[];
+}
+
+export type EventValue = string | number | boolean;
+export type EventVariableType = 'number' | 'text' | 'boolean';
+
+export interface EventVariableRecord {
+  id: string;
+  name: string;
+  type: EventVariableType;
+  initial: EventValue;
+}
+
+export interface EventBlockRecord {
+  id: string;
+  type: string;
+  params: Record<string, EventValue>;
+}
+
+export interface EventRecord {
+  id: string;
+  enabled: boolean;
+  comment: string;
+  conditions: EventBlockRecord[];
+  actions: EventBlockRecord[];
+}
+
+export interface EventSheetRecord {
+  id: string;
+  name: string;
+  variables: EventVariableRecord[];
+  events: EventRecord[];
 }
 
 export interface Layer {
@@ -67,6 +101,7 @@ export interface SceneFile {
   layers: Layer[];
   instances: Instance[];
   properties: PropertyMap;
+  eventSheet: EventSheetRecord;
 }
 
 export interface ObjectDefinition {
@@ -132,6 +167,206 @@ function isColor(value: unknown): value is string {
 
 function isLocale(value: unknown): value is ProjectLocale {
   return value === 'pt-BR' || value === 'en';
+}
+
+function validateEventValue(value: unknown): boolean {
+  if (typeof value === 'number') {
+    return Number.isFinite(value);
+  }
+
+  if (typeof value === 'string') {
+    return value.length <= 2000;
+  }
+
+  return typeof value === 'boolean';
+}
+
+function validateEventSheetValue(sheet: unknown, path: string, issues: string[]): void {
+  const check = (condition: boolean, issuePath: string, message: string): void => {
+    if (!condition) {
+      issues.push(`${issuePath}: ${message}`);
+    }
+  };
+
+  if (!isRecord(sheet)) {
+    issues.push(`${path}: must be an object`);
+    return;
+  }
+
+  check(
+    typeof sheet.id === 'string' && isId(sheet.id, 'evs'),
+    `${path}.id`,
+    'must be an evs_ UUIDv7',
+  );
+  check(isNonEmptyString(sheet.name), `${path}.name`, 'must be a non-empty string');
+  check(
+    typeof sheet.name === 'string' && sheet.name.length <= 80,
+    `${path}.name`,
+    'must have at most 80 characters',
+  );
+
+  const variables = Array.isArray(sheet.variables) ? sheet.variables : [];
+  const events = Array.isArray(sheet.events) ? sheet.events : [];
+
+  check(Array.isArray(sheet.variables), `${path}.variables`, 'must be an array');
+  check(Array.isArray(sheet.events), `${path}.events`, 'must be an array');
+  check(
+    variables.length <= MAX_EVENT_SHEET_VARIABLES,
+    `${path}.variables`,
+    `must have at most ${MAX_EVENT_SHEET_VARIABLES} entries`,
+  );
+  check(
+    events.length <= MAX_EVENT_SHEET_EVENTS,
+    `${path}.events`,
+    `must have at most ${MAX_EVENT_SHEET_EVENTS} entries`,
+  );
+
+  const variableIds = new Set<string>();
+  const variableNames = new Set<string>();
+
+  for (const [index, variable] of variables.entries()) {
+    const variablePath = `${path}.variables[${index}]`;
+
+    if (!isRecord(variable)) {
+      issues.push(`${variablePath}: must be an object`);
+      continue;
+    }
+
+    check(
+      typeof variable.id === 'string' && isId(variable.id, 'var'),
+      `${variablePath}.id`,
+      'must be a var_ UUIDv7',
+    );
+    check(isNonEmptyString(variable.name), `${variablePath}.name`, 'must be a non-empty string');
+    check(
+      typeof variable.name === 'string' && variable.name.length <= 64,
+      `${variablePath}.name`,
+      'must have at most 64 characters',
+    );
+
+    if (typeof variable.id === 'string') {
+      check(!variableIds.has(variable.id), `${variablePath}.id`, 'must be unique');
+      variableIds.add(variable.id);
+    }
+
+    if (typeof variable.name === 'string') {
+      const normalized = variable.name.trim().toLocaleLowerCase();
+      check(!variableNames.has(normalized), `${variablePath}.name`, 'must be unique');
+      variableNames.add(normalized);
+    }
+
+    check(
+      variable.type === 'number' || variable.type === 'text' || variable.type === 'boolean',
+      `${variablePath}.type`,
+      'must be number, text or boolean',
+    );
+
+    check(
+      validateEventValue(variable.initial),
+      `${variablePath}.initial`,
+      'must be a finite value',
+    );
+
+    if (variable.type === 'number') {
+      check(
+        typeof variable.initial === 'number' && Number.isFinite(variable.initial),
+        `${variablePath}.initial`,
+        'must be a finite number',
+      );
+    } else if (variable.type === 'text') {
+      check(typeof variable.initial === 'string', `${variablePath}.initial`, 'must be text');
+    } else if (variable.type === 'boolean') {
+      check(typeof variable.initial === 'boolean', `${variablePath}.initial`, 'must be a boolean');
+    }
+  }
+
+  const eventIds = new Set<string>();
+  const blockIds = new Set<string>();
+
+  for (const [index, event] of events.entries()) {
+    const eventPath = `${path}.events[${index}]`;
+
+    if (!isRecord(event)) {
+      issues.push(`${eventPath}: must be an object`);
+      continue;
+    }
+
+    check(
+      typeof event.id === 'string' && isId(event.id, 'evt'),
+      `${eventPath}.id`,
+      'must be an evt_ UUIDv7',
+    );
+
+    if (typeof event.id === 'string') {
+      check(!eventIds.has(event.id), `${eventPath}.id`, 'must be unique');
+      eventIds.add(event.id);
+    }
+
+    check(typeof event.enabled === 'boolean', `${eventPath}.enabled`, 'must be a boolean');
+    check(
+      typeof event.comment === 'string' && event.comment.length <= 500,
+      `${eventPath}.comment`,
+      'must be text of at most 500 characters',
+    );
+
+    for (const listName of ['conditions', 'actions'] as const) {
+      const list = Array.isArray(event[listName]) ? event[listName] : [];
+      check(Array.isArray(event[listName]), `${eventPath}.${listName}`, 'must be an array');
+      check(
+        list.length <= MAX_EVENT_BLOCKS,
+        `${eventPath}.${listName}`,
+        `must have at most ${MAX_EVENT_BLOCKS} entries`,
+      );
+
+      for (const [blockIndex, block] of list.entries()) {
+        const blockPath = `${eventPath}.${listName}[${blockIndex}]`;
+
+        if (!isRecord(block)) {
+          issues.push(`${blockPath}: must be an object`);
+          continue;
+        }
+
+        check(
+          typeof block.id === 'string' && isId(block.id, 'blk'),
+          `${blockPath}.id`,
+          'must be a blk_ UUIDv7',
+        );
+
+        if (typeof block.id === 'string') {
+          check(!blockIds.has(block.id), `${blockPath}.id`, 'must be unique');
+          blockIds.add(block.id);
+        }
+
+        check(isNonEmptyString(block.type), `${blockPath}.type`, 'must be a non-empty string');
+        check(
+          typeof block.type === 'string' && block.type.length <= 120,
+          `${blockPath}.type`,
+          'must have at most 120 characters',
+        );
+
+        if (!isRecord(block.params)) {
+          issues.push(`${blockPath}.params: must be an object`);
+          continue;
+        }
+
+        const entries = Object.entries(block.params);
+        check(entries.length <= 32, `${blockPath}.params`, 'must have at most 32 entries');
+
+        for (const [key, paramValue] of entries) {
+          check(
+            key.length > 0 && key.length <= 64,
+            `${blockPath}.params`,
+            'keys must be 1..64 chars',
+          );
+          check(
+            validateEventValue(paramValue),
+            `${blockPath}.params.${key}`,
+            'must be a finite string, number or boolean',
+          );
+        }
+      }
+    }
+  }
 }
 
 /**
@@ -308,6 +543,7 @@ export function validateProject(value: unknown): string[] {
   if (isRecord(scenes)) {
     const layerIds = new Set<string>();
     const instanceIds = new Set<string>();
+    const eventSheetIds = new Set<string>();
 
     for (const [key, scene] of Object.entries(scenes)) {
       const path = `scenes.${key}`;
@@ -328,6 +564,19 @@ export function validateProject(value: unknown): string[] {
         `${path}.properties`,
         issues,
       );
+      validateEventSheetValue(scene.eventSheet, `${path}.eventSheet`, issues);
+
+      if (isRecord(scene.eventSheet) && typeof scene.eventSheet.id === 'string') {
+        const sheetId = scene.eventSheet.id;
+
+        if (isId(sheetId, 'evs')) {
+          if (eventSheetIds.has(sheetId)) {
+            issues.push(`${path}.eventSheet.id: duplicate event sheet ID`);
+          } else {
+            eventSheetIds.add(sheetId);
+          }
+        }
+      }
 
       const layers = Array.isArray(scene.layers) ? scene.layers : [];
       check(Array.isArray(scene.layers), `${path}.layers`, 'must be an array');
@@ -468,6 +717,20 @@ export function assertValidProject(value: unknown): asserts value is ProjectDocu
   }
 }
 
+/**
+ * Creates the empty event sheet for a scene. The sheet ID reuses the scene's
+ * UUIDv7 payload, so default scenes and v2 migrations are deterministic without
+ * a clock or random source.
+ */
+export function createEventSheetForScene(sceneId: string, name = 'Events'): EventSheetRecord {
+  return {
+    id: `evs_${sceneId.replace(/^scn_/, '')}`,
+    name,
+    variables: [],
+    events: [],
+  };
+}
+
 function migrateV1ToV2(value: UnknownRecord): UnknownRecord {
   const objects = isRecord(value.objects) ? value.objects : {};
   const scenes = isRecord(value.scenes) ? value.scenes : {};
@@ -522,6 +785,29 @@ function migrateV1ToV2(value: UnknownRecord): UnknownRecord {
   };
 }
 
+function migrateV2ToV3(value: UnknownRecord): UnknownRecord {
+  const scenes = isRecord(value.scenes) ? value.scenes : {};
+  const migratedScenes: UnknownRecord = {};
+
+  for (const [id, scene] of Object.entries(scenes)) {
+    if (!isRecord(scene)) {
+      migratedScenes[id] = scene;
+      continue;
+    }
+
+    migratedScenes[id] = {
+      ...scene,
+      eventSheet: createEventSheetForScene(id),
+    };
+  }
+
+  return {
+    ...value,
+    formatVersion: 3,
+    scenes: migratedScenes,
+  };
+}
+
 export function migrateProject(value: unknown): unknown {
   if (!isRecord(value)) {
     throw new ProjectError('E_INVALID', 'Project must be a JSON object.');
@@ -549,8 +835,12 @@ export function migrateProject(value: unknown): unknown {
 
   let migrated: UnknownRecord = value;
 
-  if (version === 1) {
+  if (migrated.formatVersion === 1) {
     migrated = migrateV1ToV2(migrated);
+  }
+
+  if (migrated.formatVersion === 2) {
+    migrated = migrateV2ToV3(migrated);
   }
 
   if (migrated.formatVersion !== PROJECT_FORMAT_VERSION) {
@@ -650,8 +940,10 @@ function createDefaultScene(
   sceneName: string,
   layerName: string,
 ): SceneFile {
+  const id = idFactory('scn');
+
   return {
-    id: idFactory('scn'),
+    id,
     name: sceneName,
     layers: [
       {
@@ -665,6 +957,7 @@ function createDefaultScene(
     ],
     instances: [],
     properties: createPropertyMap(SCENE_PROPERTY_DESCRIPTORS),
+    eventSheet: createEventSheetForScene(id),
   };
 }
 

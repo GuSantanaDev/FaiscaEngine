@@ -12,6 +12,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
+    "@faisca/blocks": "workspace:*",
     "@faisca/core": "workspace:*",
     "@faisca/input": "workspace:*",
     "@faisca/project": "workspace:*",

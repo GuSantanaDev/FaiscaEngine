@@ -8,6 +8,7 @@
     addScene,
     createProjectDocument,
     duplicateObject,
+    getEventSheet,
     getObject,
     LAYER_PROPERTY_DESCRIPTORS,
     MAX_RESOLUTION,
@@ -43,6 +44,7 @@
   import type { Locale, MessageKey } from '../i18n';
   import Icon from '../ui/Icon.svelte';
   import { hexToRgb } from './colors';
+  import EventSheetPanel from './EventSheetPanel.svelte';
   import PreviewPanel from './PreviewPanel.svelte';
 
   let { locale, m }: { locale: Locale; m: Record<MessageKey, string> } = $props();
@@ -129,6 +131,7 @@
   let selectedInstanceId = $state<string | null>(null);
   let selectedObjectTypeId = $state<string | null>(null);
   let previewOpen = $state(false);
+  let workspaceView = $state<'scene' | 'events'>('scene');
   let error = $state<string | null>(null);
   let kindPickerOpen = $state(false);
   let kindTrigger = $state<HTMLButtonElement>();
@@ -149,6 +152,7 @@
   let redoStack = $state<ProjectDocument[]>([]);
 
   const activeScene = $derived(doc.scenes[activeSceneId] ?? doc.scenes[doc.project.scenes[0]!]!);
+  const activeSheet = $derived(getEventSheet(doc, activeScene.id));
   const allItems = $derived(resolveSceneInstances(doc, activeScene, true));
   const drawItems = $derived(
     allItems.filter((item) => item.instance.visible && item.layer.visible),
@@ -1745,7 +1749,7 @@
     </div>
   {/if}
 
-  <div class="workbench">
+  <div class="workbench" class:events-view={workspaceView === 'events'}>
     <aside class="left-dock" aria-label={m['editor.projectStructure']}>
       <section class="project-panel" aria-labelledby="project-panel-title">
         <div class="panel-head">
@@ -2066,867 +2070,913 @@
           <Icon name="layers" size={12} />
           <span>{activeLayer.name}</span>
         </div>
-      </div>
 
-      <div class="viewport-toolbar" role="toolbar" aria-label={m['editor.viewportTools']}>
-        <div class="tool-group">
+        <div class="view-switch" role="group" aria-label={m['editor.viewSwitch']}>
           <button
             type="button"
-            class="tool active"
-            aria-pressed="true"
-            title={m['editor.selectTool']}
-            onclick={() => viewportFrame?.focus({ preventScroll: true })}
+            class="view-tab"
+            aria-pressed={workspaceView === 'scene'}
+            data-view="scene"
+            onclick={() => (workspaceView = 'scene')}
           >
-            <Icon name="cursor" size={14} />
-            <span>{m['editor.selectTool']}</span>
-          </button>
-          <span class="tool-sep" aria-hidden="true"></span>
-          <button
-            type="button"
-            class="tool"
-            aria-pressed={gridVisible}
-            title={m['editor.grid']}
-            onclick={() => (gridVisible = !gridVisible)}
-          >
-            <Icon name="grid" size={14} />
-            <span class="sr-only">{m['editor.grid']}</span>
+            <Icon name="scene" size={12} />
+            <span>{m['editor.sceneView']}</span>
           </button>
           <button
             type="button"
-            class="tool"
-            aria-pressed={snapEnabled}
-            title={m['editor.snap']}
-            onclick={() => (snapEnabled = !snapEnabled)}
+            class="view-tab"
+            aria-pressed={workspaceView === 'events'}
+            data-view="events"
+            onclick={() => (workspaceView = 'events')}
           >
-            <Icon name="snap" size={14} />
-            <span class="sr-only">{m['editor.snap']}</span>
-          </button>
-        </div>
-
-        <div class="tool-group">
-          <button
-            type="button"
-            class="tool"
-            aria-label={m['editor.zoomOut']}
-            title={m['editor.zoomOut']}
-            onclick={() => zoomBy(1 / 1.15)}
-          >
-            <Icon name="zoomOut" size={14} />
-          </button>
-          <button
-            type="button"
-            class="tool zoom-readout"
-            aria-label={`${zoomPercent}% — ${m['editor.zoomFit']}`}
-            title={m['editor.zoomFit']}
-            onclick={fitView}
-          >
-            {zoomPercent}%
-          </button>
-          <button
-            type="button"
-            class="tool"
-            aria-label={m['editor.zoomIn']}
-            title={m['editor.zoomIn']}
-            onclick={() => zoomBy(1.15)}
-          >
-            <Icon name="zoomIn" size={14} />
-          </button>
-          <button
-            type="button"
-            class="tool"
-            aria-label={m['editor.zoomFit']}
-            title={m['editor.zoomFit']}
-            onclick={fitView}
-          >
-            <Icon name="fit" size={14} />
+            <Icon name="events" size={12} />
+            <span>{m['editor.eventsView']}</span>
           </button>
         </div>
       </div>
 
-      <div class="canvas-area" bind:clientWidth={canvasWidth} bind:clientHeight={canvasHeight}>
-        <div class="canvas-surface">
-          <div
-            class="stage-shell"
-            style:width={`${stageWidth + 20}px`}
-            style:height={`${stageHeight + 20}px`}
-          >
-            <div class="ruler-corner" aria-hidden="true"></div>
-
-            <div class="ruler ruler-horizontal" style:width={`${stageWidth}px`} aria-hidden="true">
-              {#each horizontalTicks as tick (tick)}
-                <span class="ruler-tick" style:left={`${tick * stageScale}px`}>
-                  <span>{tick}</span>
-                </span>
-              {/each}
-            </div>
-
-            <div class="ruler ruler-vertical" style:height={`${stageHeight}px`} aria-hidden="true">
-              {#each verticalTicks as tick (tick)}
-                <span class="ruler-tick ruler-tick-v" style:top={`${tick * stageScale}px`}>
-                  <span>{tick}</span>
-                </span>
-              {/each}
-            </div>
-
-            <div
-              class="stage-frame"
-              style:width={`${stageWidth}px`}
-              style:height={`${stageHeight}px`}
+      {#if workspaceView === 'events'}
+        <EventSheetPanel {doc} sceneId={activeSceneId} {m} onCommit={commit} />
+      {:else}
+        <div class="viewport-toolbar" role="toolbar" aria-label={m['editor.viewportTools']}>
+          <div class="tool-group">
+            <button
+              type="button"
+              class="tool active"
+              aria-pressed="true"
+              title={m['editor.selectTool']}
+              onclick={() => viewportFrame?.focus({ preventScroll: true })}
             >
-              <!--
+              <Icon name="cursor" size={14} />
+              <span>{m['editor.selectTool']}</span>
+            </button>
+            <span class="tool-sep" aria-hidden="true"></span>
+            <button
+              type="button"
+              class="tool"
+              aria-pressed={gridVisible}
+              title={m['editor.grid']}
+              onclick={() => (gridVisible = !gridVisible)}
+            >
+              <Icon name="grid" size={14} />
+              <span class="sr-only">{m['editor.grid']}</span>
+            </button>
+            <button
+              type="button"
+              class="tool"
+              aria-pressed={snapEnabled}
+              title={m['editor.snap']}
+              onclick={() => (snapEnabled = !snapEnabled)}
+            >
+              <Icon name="snap" size={14} />
+              <span class="sr-only">{m['editor.snap']}</span>
+            </button>
+          </div>
+
+          <div class="tool-group">
+            <button
+              type="button"
+              class="tool"
+              aria-label={m['editor.zoomOut']}
+              title={m['editor.zoomOut']}
+              onclick={() => zoomBy(1 / 1.15)}
+            >
+              <Icon name="zoomOut" size={14} />
+            </button>
+            <button
+              type="button"
+              class="tool zoom-readout"
+              aria-label={`${zoomPercent}% — ${m['editor.zoomFit']}`}
+              title={m['editor.zoomFit']}
+              onclick={fitView}
+            >
+              {zoomPercent}%
+            </button>
+            <button
+              type="button"
+              class="tool"
+              aria-label={m['editor.zoomIn']}
+              title={m['editor.zoomIn']}
+              onclick={() => zoomBy(1.15)}
+            >
+              <Icon name="zoomIn" size={14} />
+            </button>
+            <button
+              type="button"
+              class="tool"
+              aria-label={m['editor.zoomFit']}
+              title={m['editor.zoomFit']}
+              onclick={fitView}
+            >
+              <Icon name="fit" size={14} />
+            </button>
+          </div>
+        </div>
+
+        <div class="canvas-area" bind:clientWidth={canvasWidth} bind:clientHeight={canvasHeight}>
+          <div class="canvas-surface">
+            <div
+              class="stage-shell"
+              style:width={`${stageWidth + 20}px`}
+              style:height={`${stageHeight + 20}px`}
+            >
+              <div class="ruler-corner" aria-hidden="true"></div>
+
+              <div
+                class="ruler ruler-horizontal"
+                style:width={`${stageWidth}px`}
+                aria-hidden="true"
+              >
+                {#each horizontalTicks as tick (tick)}
+                  <span class="ruler-tick" style:left={`${tick * stageScale}px`}>
+                    <span>{tick}</span>
+                  </span>
+                {/each}
+              </div>
+
+              <div
+                class="ruler ruler-vertical"
+                style:height={`${stageHeight}px`}
+                aria-hidden="true"
+              >
+                {#each verticalTicks as tick (tick)}
+                  <span class="ruler-tick ruler-tick-v" style:top={`${tick * stageScale}px`}>
+                    <span>{tick}</span>
+                  </span>
+                {/each}
+              </div>
+
+              <div
+                class="stage-frame"
+                style:width={`${stageWidth}px`}
+                style:height={`${stageHeight}px`}
+              >
+                <!--
                 The viewport is a custom drawing surface with documented keyboard support:
                 arrows nudge, Shift+arrows nudge 10 px, Delete removes and Escape clears.
                 The object list and inspector provide the same operations as native controls.
               -->
-              <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-              <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-              <div
-                bind:this={viewportFrame}
-                class="viewport-frame"
-                role="application"
-                tabindex="0"
-                aria-labelledby="viewport-title"
-                aria-describedby="viewport-hint"
-                onkeydown={handleViewportKeyDown}
-                onpointerdown={handleViewportPointerDown}
-                onwheel={handleWheel}
-              >
-                <svg
-                  bind:this={viewport}
-                  class="viewport"
-                  viewBox={`0 0 ${resolution[0]} ${resolution[1]}`}
+                <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+                <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+                <div
+                  bind:this={viewportFrame}
+                  class="viewport-frame"
+                  role="application"
+                  tabindex="0"
+                  aria-labelledby="viewport-title"
+                  aria-describedby="viewport-hint"
+                  onkeydown={handleViewportKeyDown}
+                  onpointerdown={handleViewportPointerDown}
+                  onwheel={handleWheel}
                 >
-                  <defs>
-                    <pattern
-                      id="faisca-grid-minor"
-                      width="16"
-                      height="16"
-                      patternUnits="userSpaceOnUse"
-                    >
-                      <path
-                        d="M 16 0 L 0 0 0 16"
-                        fill="none"
-                        stroke="rgb(255 255 255 / 4.5%)"
-                        stroke-width="1"
-                      ></path>
-                    </pattern>
-                    <pattern
-                      id="faisca-grid-major"
-                      width="64"
-                      height="64"
-                      patternUnits="userSpaceOnUse"
-                    >
-                      <path
-                        d="M 64 0 L 0 0 0 64"
-                        fill="none"
-                        stroke="rgb(255 255 255 / 9%)"
-                        stroke-width="1"
-                      ></path>
-                    </pattern>
-                  </defs>
-
-                  <rect
-                    x="0"
-                    y="0"
-                    width={resolution[0]}
-                    height={resolution[1]}
-                    fill={doc.project.settings.background}
-                  ></rect>
-
-                  {#if gridVisible}
-                    <rect
-                      x="0"
-                      y="0"
-                      width={resolution[0]}
-                      height={resolution[1]}
-                      fill="url(#faisca-grid-minor)"
-                      pointer-events="none"
-                    ></rect>
-                    <rect
-                      x="0"
-                      y="0"
-                      width={resolution[0]}
-                      height={resolution[1]}
-                      fill="url(#faisca-grid-major)"
-                      pointer-events="none"
-                    ></rect>
-                  {/if}
-
-                  {#each drawItems as item (item.instance.id)}
-                    <g
-                      class="object"
-                      class:locked={item.layer.locked}
-                      class:nonvisual={!item.renderable}
-                      data-object-id={item.instance.id}
-                    >
-                      <rect
-                        class="object-body"
-                        x={item.instance.x}
-                        y={item.instance.y}
-                        width={item.width}
-                        height={item.height}
-                        fill={layerColor(item)}
-                        fill-opacity={(item.renderable ? item.opacity : 0.14) * layerOpacity(item)}
-                      ></rect>
-                      <title>
-                        {item.instance.name} · {label(OBJECT_KIND_INFO[item.kind].labelKey)}
-                      </title>
-
-                      {#if !item.renderable}
-                        <text class="logic-label" x={item.instance.x + 6} y={item.instance.y + 16}>
-                          {label(OBJECT_KIND_INFO[item.kind].labelKey)}
-                        </text>
-                      {/if}
-                      {#if item.instance.id === selectedInstanceId}
-                        <rect
-                          class="selection-outline"
-                          x={item.instance.x - selectionOffset}
-                          y={item.instance.y - selectionOffset}
-                          width={item.width + selectionOffset * 2}
-                          height={item.height + selectionOffset * 2}
-                        ></rect>
-                        <rect
-                          class="selection-handle"
-                          x={item.instance.x - selectionHandle / 2}
-                          y={item.instance.y - selectionHandle / 2}
-                          width={selectionHandle}
-                          height={selectionHandle}
-                        ></rect>
-                        <rect
-                          class="selection-handle"
-                          x={item.instance.x + item.width - selectionHandle / 2}
-                          y={item.instance.y - selectionHandle / 2}
-                          width={selectionHandle}
-                          height={selectionHandle}
-                        ></rect>
-                        <rect
-                          class="selection-handle"
-                          x={item.instance.x - selectionHandle / 2}
-                          y={item.instance.y + item.height - selectionHandle / 2}
-                          width={selectionHandle}
-                          height={selectionHandle}
-                        ></rect>
-                        <rect
-                          class="selection-handle"
-                          x={item.instance.x + item.width - selectionHandle / 2}
-                          y={item.instance.y + item.height - selectionHandle / 2}
-                          width={selectionHandle}
-                          height={selectionHandle}
-                        ></rect>
-                      {/if}
-                    </g>
-                  {/each}
-                </svg>
-              </div>
-
-              {#if allItems.length === 0}
-                <div class="stage-empty">
-                  <span class="empty-mark" aria-hidden="true">
-                    <Icon name="plus" size={17} />
-                  </span>
-                  <strong>{m['editor.emptySceneTitle']}</strong>
-                  <p>{m['editor.emptySceneBody']}</p>
-                  <button
-                    type="button"
-                    class="empty-action"
-                    data-action="empty-add-object"
-                    disabled={activeLayerBlocked}
-                    title={activeLayerBlocked ? m['editor.layerBlocked'] : m['editor.addObject']}
-                    onclick={addInstanceFromSelection}
+                  <svg
+                    bind:this={viewport}
+                    class="viewport"
+                    viewBox={`0 0 ${resolution[0]} ${resolution[1]}`}
                   >
-                    <Icon name="plus" size={13} />
-                    <span>{m['editor.emptySceneAction']}</span>
-                  </button>
+                    <defs>
+                      <pattern
+                        id="faisca-grid-minor"
+                        width="16"
+                        height="16"
+                        patternUnits="userSpaceOnUse"
+                      >
+                        <path
+                          d="M 16 0 L 0 0 0 16"
+                          fill="none"
+                          stroke="rgb(255 255 255 / 4.5%)"
+                          stroke-width="1"
+                        ></path>
+                      </pattern>
+                      <pattern
+                        id="faisca-grid-major"
+                        width="64"
+                        height="64"
+                        patternUnits="userSpaceOnUse"
+                      >
+                        <path
+                          d="M 64 0 L 0 0 0 64"
+                          fill="none"
+                          stroke="rgb(255 255 255 / 9%)"
+                          stroke-width="1"
+                        ></path>
+                      </pattern>
+                    </defs>
+
+                    <rect
+                      x="0"
+                      y="0"
+                      width={resolution[0]}
+                      height={resolution[1]}
+                      fill={doc.project.settings.background}
+                    ></rect>
+
+                    {#if gridVisible}
+                      <rect
+                        x="0"
+                        y="0"
+                        width={resolution[0]}
+                        height={resolution[1]}
+                        fill="url(#faisca-grid-minor)"
+                        pointer-events="none"
+                      ></rect>
+                      <rect
+                        x="0"
+                        y="0"
+                        width={resolution[0]}
+                        height={resolution[1]}
+                        fill="url(#faisca-grid-major)"
+                        pointer-events="none"
+                      ></rect>
+                    {/if}
+
+                    {#each drawItems as item (item.instance.id)}
+                      <g
+                        class="object"
+                        class:locked={item.layer.locked}
+                        class:nonvisual={!item.renderable}
+                        data-object-id={item.instance.id}
+                      >
+                        <rect
+                          class="object-body"
+                          x={item.instance.x}
+                          y={item.instance.y}
+                          width={item.width}
+                          height={item.height}
+                          fill={layerColor(item)}
+                          fill-opacity={(item.renderable ? item.opacity : 0.14) *
+                            layerOpacity(item)}
+                        ></rect>
+                        <title>
+                          {item.instance.name} · {label(OBJECT_KIND_INFO[item.kind].labelKey)}
+                        </title>
+
+                        {#if !item.renderable}
+                          <text
+                            class="logic-label"
+                            x={item.instance.x + 6}
+                            y={item.instance.y + 16}
+                          >
+                            {label(OBJECT_KIND_INFO[item.kind].labelKey)}
+                          </text>
+                        {/if}
+                        {#if item.instance.id === selectedInstanceId}
+                          <rect
+                            class="selection-outline"
+                            x={item.instance.x - selectionOffset}
+                            y={item.instance.y - selectionOffset}
+                            width={item.width + selectionOffset * 2}
+                            height={item.height + selectionOffset * 2}
+                          ></rect>
+                          <rect
+                            class="selection-handle"
+                            x={item.instance.x - selectionHandle / 2}
+                            y={item.instance.y - selectionHandle / 2}
+                            width={selectionHandle}
+                            height={selectionHandle}
+                          ></rect>
+                          <rect
+                            class="selection-handle"
+                            x={item.instance.x + item.width - selectionHandle / 2}
+                            y={item.instance.y - selectionHandle / 2}
+                            width={selectionHandle}
+                            height={selectionHandle}
+                          ></rect>
+                          <rect
+                            class="selection-handle"
+                            x={item.instance.x - selectionHandle / 2}
+                            y={item.instance.y + item.height - selectionHandle / 2}
+                            width={selectionHandle}
+                            height={selectionHandle}
+                          ></rect>
+                          <rect
+                            class="selection-handle"
+                            x={item.instance.x + item.width - selectionHandle / 2}
+                            y={item.instance.y + item.height - selectionHandle / 2}
+                            width={selectionHandle}
+                            height={selectionHandle}
+                          ></rect>
+                        {/if}
+                      </g>
+                    {/each}
+                  </svg>
                 </div>
-              {/if}
+
+                {#if allItems.length === 0}
+                  <div class="stage-empty">
+                    <span class="empty-mark" aria-hidden="true">
+                      <Icon name="plus" size={17} />
+                    </span>
+                    <strong>{m['editor.emptySceneTitle']}</strong>
+                    <p>{m['editor.emptySceneBody']}</p>
+                    <button
+                      type="button"
+                      class="empty-action"
+                      data-action="empty-add-object"
+                      disabled={activeLayerBlocked}
+                      title={activeLayerBlocked ? m['editor.layerBlocked'] : m['editor.addObject']}
+                      onclick={addInstanceFromSelection}
+                    >
+                      <Icon name="plus" size={13} />
+                      <span>{m['editor.emptySceneAction']}</span>
+                    </button>
+                  </div>
+                {/if}
+              </div>
             </div>
+          </div>
+
+          <div class="canvas-hud" aria-hidden="true">
+            <span>{activeLayer.name}</span>
+            <span>{resolution[0]} × {resolution[1]}</span>
           </div>
         </div>
 
-        <div class="canvas-hud" aria-hidden="true">
-          <span>{activeLayer.name}</span>
-          <span>{resolution[0]} × {resolution[1]}</span>
-        </div>
-      </div>
-
-      <p id="viewport-hint" class="sr-only">{m['editor.viewportHint']}</p>
+        <p id="viewport-hint" class="sr-only">{m['editor.viewportHint']}</p>
+      {/if}
     </div>
 
-    <aside class="inspector" aria-labelledby="inspector-title">
-      <div class="inspector-head">
-        <div>
-          <p class="inspector-eyebrow">{m['editor.properties']}</p>
-          <h3 id="inspector-title">{inspectorTitle}</h3>
-        </div>
-        <span class="inspector-badge">
-          {#if selected}
-            {m['editor.instance']}
-          {:else if selectedObjectType}
-            {m['editor.sharedType']}
-          {:else}
-            {m['editor.format']} {doc.formatVersion}
-          {/if}
-        </span>
-      </div>
-
-      <div class="inspector-scroll">
-        {#if selected}
-          <div class="identity">
-            <span class="identity-swatch" style:background={selected.color} aria-hidden="true"
-            ></span>
-            <div>
-              <strong title={selected.instance.name}>{selected.instance.name}</strong>
-              <span>
-                {selected.object.name} · {label(OBJECT_KIND_INFO[selected.kind].labelKey)} · {selected
-                  .layer.name}
-              </span>
-            </div>
+    {#if workspaceView === 'scene'}
+      <aside class="inspector" aria-labelledby="inspector-title">
+        <div class="inspector-head">
+          <div>
+            <p class="inspector-eyebrow">{m['editor.properties']}</p>
+            <h3 id="inspector-title">{inspectorTitle}</h3>
           </div>
+          <span class="inspector-badge">
+            {#if selected}
+              {m['editor.instance']}
+            {:else if selectedObjectType}
+              {m['editor.sharedType']}
+            {:else}
+              {m['editor.format']} {doc.formatVersion}
+            {/if}
+          </span>
+        </div>
 
-          <section class="inspector-section" aria-labelledby="instance-section-title">
-            <h4 id="instance-section-title">{m['editor.instance']}</h4>
-            <div class="field-grid">
-              <div class="field wide">
-                <label for="instance-name">{m['editor.name']}</label>
-                <input
-                  id="instance-name"
-                  type="text"
-                  data-field="name"
-                  value={selected.instance.name}
-                  onchange={setSelectedName}
-                />
-              </div>
-              <div class="field wide">
-                <label for="instance-layer">{m['editor.layer']}</label>
-                <select
-                  id="instance-layer"
-                  data-field="layer"
-                  value={selected.instance.layerId}
-                  onchange={setSelectedLayer}
-                >
-                  {#each activeScene.layers as layer (layer.id)}
-                    <option value={layer.id}>{layer.name}</option>
-                  {/each}
-                </select>
-              </div>
-              <div class="field wide">
-                <label class="switch-row" for="instance-visible">
-                  <input
-                    id="instance-visible"
-                    type="checkbox"
-                    data-field="visible"
-                    checked={selected.instance.visible}
-                    onchange={setSelectedVisible}
-                  />
-                  <span class="switch-track" aria-hidden="true"><span></span></span>
-                  <span>{m['editor.visible']}</span>
-                </label>
+        <div class="inspector-scroll">
+          {#if selected}
+            <div class="identity">
+              <span class="identity-swatch" style:background={selected.color} aria-hidden="true"
+              ></span>
+              <div>
+                <strong title={selected.instance.name}>{selected.instance.name}</strong>
+                <span>
+                  {selected.object.name} · {label(OBJECT_KIND_INFO[selected.kind].labelKey)} · {selected
+                    .layer.name}
+                </span>
               </div>
             </div>
-          </section>
 
-          <section class="inspector-section" aria-labelledby="transform-section-title">
-            <h4 id="transform-section-title">{m['editor.transform']}</h4>
-            <div class="field-grid">
-              <div class="field">
-                <label for="instance-x">{m['editor.x']}</label>
-                <input
-                  id="instance-x"
-                  type="number"
-                  step="1"
-                  data-field="x"
-                  value={selected.instance.x}
-                  onchange={(event) => setSelectedNumber('x', event)}
-                />
-              </div>
-              <div class="field">
-                <label for="instance-y">{m['editor.y']}</label>
-                <input
-                  id="instance-y"
-                  type="number"
-                  step="1"
-                  data-field="y"
-                  value={selected.instance.y}
-                  onchange={(event) => setSelectedNumber('y', event)}
-                />
-              </div>
-              <div class="field">
-                <label for="instance-width">{m['editor.width']}</label>
-                <div class="control">
+            <section class="inspector-section" aria-labelledby="instance-section-title">
+              <h4 id="instance-section-title">{m['editor.instance']}</h4>
+              <div class="field-grid">
+                <div class="field wide">
+                  <label for="instance-name">{m['editor.name']}</label>
                   <input
-                    id="instance-width"
-                    type="number"
-                    min="1"
-                    step="1"
-                    data-field="width"
-                    value={selected.width}
-                    onchange={(event) => setOverrideNumber('width', event)}
-                  />
-                  {#if selected.instance.overrides?.width !== undefined}
-                    <button
-                      type="button"
-                      class="field-reset"
-                      aria-label={m['editor.useDefault']}
-                      title={m['editor.useDefault']}
-                      onclick={() => clearOverride('width')}
-                    >
-                      <Icon name="undo" size={12} />
-                    </button>
-                  {/if}
-                </div>
-              </div>
-              <div class="field">
-                <label for="instance-height">{m['editor.height']}</label>
-                <div class="control">
-                  <input
-                    id="instance-height"
-                    type="number"
-                    min="1"
-                    step="1"
-                    data-field="height"
-                    value={selected.height}
-                    onchange={(event) => setOverrideNumber('height', event)}
-                  />
-                  {#if selected.instance.overrides?.height !== undefined}
-                    <button
-                      type="button"
-                      class="field-reset"
-                      aria-label={m['editor.useDefault']}
-                      title={m['editor.useDefault']}
-                      onclick={() => clearOverride('height')}
-                    >
-                      <Icon name="undo" size={12} />
-                    </button>
-                  {/if}
-                </div>
-              </div>
-              <div class="field">
-                <label for="instance-z">{m['editor.z']}</label>
-                <input
-                  id="instance-z"
-                  type="number"
-                  step="1"
-                  data-field="z"
-                  value={selected.instance.z}
-                  onchange={(event) => setSelectedNumber('z', event)}
-                />
-              </div>
-            </div>
-          </section>
-
-          <section class="inspector-section" aria-labelledby="appearance-section-title">
-            <h4 id="appearance-section-title">{m['editor.appearance']}</h4>
-            <div class="field-grid">
-              <div class="field wide">
-                <label for="instance-color">{m['editor.color']}</label>
-                <div class="color-control">
-                  <input
-                    id="instance-color"
-                    type="color"
-                    data-field="color"
-                    value={selected.color}
-                    onchange={setOverrideColor}
-                  />
-                  <input
-                    class="hex-input"
+                    id="instance-name"
                     type="text"
-                    spellcheck="false"
-                    maxlength="7"
-                    data-field="color-hex"
-                    value={selected.color}
-                    aria-label={m['editor.hexColor']}
-                    onchange={setOverrideColorHex}
+                    data-field="name"
+                    value={selected.instance.name}
+                    onchange={setSelectedName}
                   />
-                  {#if selected.instance.overrides?.color !== undefined}
-                    <button
-                      type="button"
-                      class="field-reset"
-                      aria-label={m['editor.useDefault']}
-                      title={m['editor.useDefault']}
-                      onclick={() => clearOverride('color')}
-                    >
-                      <Icon name="undo" size={12} />
-                    </button>
-                  {/if}
+                </div>
+                <div class="field wide">
+                  <label for="instance-layer">{m['editor.layer']}</label>
+                  <select
+                    id="instance-layer"
+                    data-field="layer"
+                    value={selected.instance.layerId}
+                    onchange={setSelectedLayer}
+                  >
+                    {#each activeScene.layers as layer (layer.id)}
+                      <option value={layer.id}>{layer.name}</option>
+                    {/each}
+                  </select>
+                </div>
+                <div class="field wide">
+                  <label class="switch-row" for="instance-visible">
+                    <input
+                      id="instance-visible"
+                      type="checkbox"
+                      data-field="visible"
+                      checked={selected.instance.visible}
+                      onchange={setSelectedVisible}
+                    />
+                    <span class="switch-track" aria-hidden="true"><span></span></span>
+                    <span>{m['editor.visible']}</span>
+                  </label>
                 </div>
               </div>
-              <div class="field">
-                <label for="instance-opacity">{m['property.opacity']}</label>
-                <div class="control">
+            </section>
+
+            <section class="inspector-section" aria-labelledby="transform-section-title">
+              <h4 id="transform-section-title">{m['editor.transform']}</h4>
+              <div class="field-grid">
+                <div class="field">
+                  <label for="instance-x">{m['editor.x']}</label>
                   <input
-                    id="instance-opacity"
+                    id="instance-x"
+                    type="number"
+                    step="1"
+                    data-field="x"
+                    value={selected.instance.x}
+                    onchange={(event) => setSelectedNumber('x', event)}
+                  />
+                </div>
+                <div class="field">
+                  <label for="instance-y">{m['editor.y']}</label>
+                  <input
+                    id="instance-y"
+                    type="number"
+                    step="1"
+                    data-field="y"
+                    value={selected.instance.y}
+                    onchange={(event) => setSelectedNumber('y', event)}
+                  />
+                </div>
+                <div class="field">
+                  <label for="instance-width">{m['editor.width']}</label>
+                  <div class="control">
+                    <input
+                      id="instance-width"
+                      type="number"
+                      min="1"
+                      step="1"
+                      data-field="width"
+                      value={selected.width}
+                      onchange={(event) => setOverrideNumber('width', event)}
+                    />
+                    {#if selected.instance.overrides?.width !== undefined}
+                      <button
+                        type="button"
+                        class="field-reset"
+                        aria-label={m['editor.useDefault']}
+                        title={m['editor.useDefault']}
+                        onclick={() => clearOverride('width')}
+                      >
+                        <Icon name="undo" size={12} />
+                      </button>
+                    {/if}
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="instance-height">{m['editor.height']}</label>
+                  <div class="control">
+                    <input
+                      id="instance-height"
+                      type="number"
+                      min="1"
+                      step="1"
+                      data-field="height"
+                      value={selected.height}
+                      onchange={(event) => setOverrideNumber('height', event)}
+                    />
+                    {#if selected.instance.overrides?.height !== undefined}
+                      <button
+                        type="button"
+                        class="field-reset"
+                        aria-label={m['editor.useDefault']}
+                        title={m['editor.useDefault']}
+                        onclick={() => clearOverride('height')}
+                      >
+                        <Icon name="undo" size={12} />
+                      </button>
+                    {/if}
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="instance-z">{m['editor.z']}</label>
+                  <input
+                    id="instance-z"
+                    type="number"
+                    step="1"
+                    data-field="z"
+                    value={selected.instance.z}
+                    onchange={(event) => setSelectedNumber('z', event)}
+                  />
+                </div>
+              </div>
+            </section>
+
+            <section class="inspector-section" aria-labelledby="appearance-section-title">
+              <h4 id="appearance-section-title">{m['editor.appearance']}</h4>
+              <div class="field-grid">
+                <div class="field wide">
+                  <label for="instance-color">{m['editor.color']}</label>
+                  <div class="color-control">
+                    <input
+                      id="instance-color"
+                      type="color"
+                      data-field="color"
+                      value={selected.color}
+                      onchange={setOverrideColor}
+                    />
+                    <input
+                      class="hex-input"
+                      type="text"
+                      spellcheck="false"
+                      maxlength="7"
+                      data-field="color-hex"
+                      value={selected.color}
+                      aria-label={m['editor.hexColor']}
+                      onchange={setOverrideColorHex}
+                    />
+                    {#if selected.instance.overrides?.color !== undefined}
+                      <button
+                        type="button"
+                        class="field-reset"
+                        aria-label={m['editor.useDefault']}
+                        title={m['editor.useDefault']}
+                        onclick={() => clearOverride('color')}
+                      >
+                        <Icon name="undo" size={12} />
+                      </button>
+                    {/if}
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="instance-opacity">{m['property.opacity']}</label>
+                  <div class="control">
+                    <input
+                      id="instance-opacity"
+                      type="number"
+                      min="0"
+                      max="1"
+                      step="0.05"
+                      data-field="opacity"
+                      value={selected.opacity}
+                      onchange={(event) => {
+                        const value = numberFrom(event);
+
+                        if (value === null || value < 0 || value > 1) {
+                          if (event.currentTarget instanceof HTMLInputElement) {
+                            event.currentTarget.value = String(selected.opacity);
+                          }
+                          return;
+                        }
+
+                        setOverrideOpacity(value);
+                      }}
+                    />
+                    {#if selected.instance.overrides?.opacity !== undefined}
+                      <button
+                        type="button"
+                        class="field-reset"
+                        aria-label={m['editor.useDefault']}
+                        title={m['editor.useDefault']}
+                        onclick={() => clearOverride('opacity')}
+                      >
+                        <Icon name="undo" size={12} />
+                      </button>
+                    {/if}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="inspector-section" aria-labelledby="shared-type-section-title">
+              <h4 id="shared-type-section-title">{m['editor.sharedType']}</h4>
+              <div class="type-link">
+                <span
+                  class="identity-swatch"
+                  style:background={selected.object.color}
+                  aria-hidden="true"
+                ></span>
+                <div class="type-link-copy">
+                  <strong>{selected.object.name}</strong>
+                  <span>{selected.object.width} × {selected.object.height}</span>
+                </div>
+                <button
+                  type="button"
+                  class="link-button"
+                  onclick={() => selectObjectType(selected.object.id)}
+                >
+                  {m['editor.editType']}
+                  <Icon name="chevronRight" size={11} />
+                </button>
+              </div>
+              <p class="note">{m['editor.sharedObject']}</p>
+            </section>
+
+            <div class="inspector-actions">
+              <button
+                type="button"
+                class="action-button"
+                data-action="duplicate"
+                onclick={duplicateSelected}
+              >
+                <Icon name="copy" size={13} />
+                <span>{m['editor.duplicate']}</span>
+              </button>
+              <button
+                type="button"
+                class="action-button danger"
+                data-action="delete-object"
+                onclick={deleteSelected}
+              >
+                <Icon name="trash" size={13} />
+                <span>{m['editor.deleteObject']}</span>
+              </button>
+            </div>
+          {:else if selectedObjectType}
+            <div class="identity">
+              <span class="identity-swatch type-swatch" style:background={selectedObjectType.color}>
+                <Icon name={kindIcon(selectedObjectType.kind)} size={16} />
+              </span>
+              <div>
+                <strong>{selectedObjectType.name}</strong>
+                <span>
+                  {selectedKindInfo ? label(selectedKindInfo.labelKey) : ''} · {selectedTypeUsage}
+                  {selectedTypeUsage === 1 ? m['editor.typeUsageOne'] : m['editor.typeUsage']}
+                </span>
+              </div>
+            </div>
+
+            <section class="inspector-section" aria-labelledby="type-section-title">
+              <h4 id="type-section-title">{m['editor.sharedType']}</h4>
+              <div class="field-grid">
+                <div class="field wide">
+                  <label for="type-name">{m['editor.name']}</label>
+                  <input
+                    id="type-name"
+                    type="text"
+                    data-field="type-name"
+                    value={selectedObjectType.name}
+                    onchange={setTypeName}
+                  />
+                </div>
+                <div class="field wide">
+                  <span class="field-label">{m['editor.objectKind']}</span>
+                  <p class="kind-readout" data-field="type-kind">
+                    <Icon name={kindIcon(selectedObjectType.kind)} size={14} />
+                    <span>
+                      {selectedKindInfo
+                        ? label(selectedKindInfo.labelKey)
+                        : selectedObjectType.kind}
+                    </span>
+                  </p>
+                </div>
+                <div class="field">
+                  <label for="type-width">{m['editor.width']}</label>
+                  <input
+                    id="type-width"
+                    type="number"
+                    min="1"
+                    step="1"
+                    data-field="type-width"
+                    value={selectedObjectType.width}
+                    onchange={(event) => setTypeNumber('width', event)}
+                  />
+                </div>
+                <div class="field">
+                  <label for="type-height">{m['editor.height']}</label>
+                  <input
+                    id="type-height"
+                    type="number"
+                    min="1"
+                    step="1"
+                    data-field="type-height"
+                    value={selectedObjectType.height}
+                    onchange={(event) => setTypeNumber('height', event)}
+                  />
+                </div>
+                <div class="field">
+                  <label for="type-opacity">{m['property.opacity']}</label>
+                  <input
+                    id="type-opacity"
                     type="number"
                     min="0"
                     max="1"
                     step="0.05"
-                    data-field="opacity"
-                    value={selected.opacity}
-                    onchange={(event) => {
-                      const value = numberFrom(event);
-
-                      if (value === null || value < 0 || value > 1) {
-                        if (event.currentTarget instanceof HTMLInputElement) {
-                          event.currentTarget.value = String(selected.opacity);
-                        }
-                        return;
-                      }
-
-                      setOverrideOpacity(value);
-                    }}
+                    data-field="type-opacity"
+                    value={selectedObjectType.opacity}
+                    onchange={setTypeOpacity}
                   />
-                  {#if selected.instance.overrides?.opacity !== undefined}
-                    <button
-                      type="button"
-                      class="field-reset"
-                      aria-label={m['editor.useDefault']}
-                      title={m['editor.useDefault']}
-                      onclick={() => clearOverride('opacity')}
-                    >
-                      <Icon name="undo" size={12} />
-                    </button>
-                  {/if}
+                </div>
+                <div class="field wide">
+                  <label for="type-color">{m['editor.color']}</label>
+                  <div class="color-control">
+                    <input
+                      id="type-color"
+                      type="color"
+                      data-field="type-color"
+                      value={selectedObjectType.color}
+                      onchange={setTypeColor}
+                    />
+                    <input
+                      class="hex-input"
+                      type="text"
+                      spellcheck="false"
+                      maxlength="7"
+                      data-field="type-color-hex"
+                      value={selectedObjectType.color}
+                      aria-label={m['editor.hexColor']}
+                      onchange={setTypeColorHex}
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
-          </section>
+              <p class="note">{m['editor.kindFixed']}</p>
+            </section>
 
-          <section class="inspector-section" aria-labelledby="shared-type-section-title">
-            <h4 id="shared-type-section-title">{m['editor.sharedType']}</h4>
-            <div class="type-link">
-              <span
-                class="identity-swatch"
-                style:background={selected.object.color}
-                aria-hidden="true"
-              ></span>
-              <div class="type-link-copy">
-                <strong>{selected.object.name}</strong>
-                <span>{selected.object.width} × {selected.object.height}</span>
+            <section class="inspector-section" aria-labelledby="type-properties-title">
+              <h4 id="type-properties-title">{m['editor.typeProperties']}</h4>
+              <div class="field-grid">
+                {#each objectPropertyDescriptors as descriptor (descriptor.key)}
+                  {@render propertyField(
+                    descriptor,
+                    selectedObjectType.properties[descriptor.key] ??
+                      (descriptor.type === 'number' ? 0 : ''),
+                    'type',
+                    (value) => setTypeProperty(descriptor.key, value),
+                  )}
+                {/each}
               </div>
+              <p class="note">
+                {selectedKindInfo ? label(selectedKindInfo.descriptionKey) : ''}
+                {#if selectedKindInfo && !selectedKindInfo.renderable}
+                  <span class="note-extra">{m['editor.visualOnly']}</span>
+                {/if}
+              </p>
+            </section>
+
+            <div class="inspector-actions">
               <button
                 type="button"
-                class="link-button"
-                onclick={() => selectObjectType(selected.object.id)}
+                class="action-button accent"
+                data-action="inspector-add-instance"
+                disabled={activeLayerBlocked}
+                title={activeLayerBlocked ? m['editor.layerBlocked'] : m['editor.addInstance']}
+                onclick={() => addInstanceOfType(selectedObjectType.id)}
               >
-                {m['editor.editType']}
-                <Icon name="chevronRight" size={11} />
+                <Icon name="plus" size={13} />
+                <span>{m['editor.addInstance']}</span>
+              </button>
+              <button
+                type="button"
+                class="action-button"
+                data-action="duplicate-type"
+                onclick={duplicateObjectTypeAction}
+              >
+                <Icon name="copy" size={13} />
+                <span>{m['editor.duplicateType']}</span>
+              </button>
+              <button
+                type="button"
+                class="action-button danger"
+                data-action="delete-type"
+                disabled={selectedTypeUsage > 0}
+                title={selectedTypeUsage > 0 ? m['editor.deleteTypeInUse'] : m['editor.deleteType']}
+                onclick={deleteObjectTypeAction}
+              >
+                <Icon name="trash" size={13} />
+                <span>{m['editor.deleteType']}</span>
               </button>
             </div>
-            <p class="note">{m['editor.sharedObject']}</p>
-          </section>
-
-          <div class="inspector-actions">
-            <button
-              type="button"
-              class="action-button"
-              data-action="duplicate"
-              onclick={duplicateSelected}
-            >
-              <Icon name="copy" size={13} />
-              <span>{m['editor.duplicate']}</span>
-            </button>
-            <button
-              type="button"
-              class="action-button danger"
-              data-action="delete-object"
-              onclick={deleteSelected}
-            >
-              <Icon name="trash" size={13} />
-              <span>{m['editor.deleteObject']}</span>
-            </button>
-          </div>
-        {:else if selectedObjectType}
-          <div class="identity">
-            <span class="identity-swatch type-swatch" style:background={selectedObjectType.color}>
-              <Icon name={kindIcon(selectedObjectType.kind)} size={16} />
-            </span>
-            <div>
-              <strong>{selectedObjectType.name}</strong>
-              <span>
-                {selectedKindInfo ? label(selectedKindInfo.labelKey) : ''} · {selectedTypeUsage}
-                {selectedTypeUsage === 1 ? m['editor.typeUsageOne'] : m['editor.typeUsage']}
-              </span>
+          {:else}
+            <div class="identity">
+              <span
+                class="identity-swatch"
+                style:background={doc.project.settings.background}
+                aria-hidden="true"
+              ></span>
+              <div>
+                <strong>{doc.project.name}</strong>
+                <span>{activeScene.name}</span>
+              </div>
             </div>
-          </div>
 
-          <section class="inspector-section" aria-labelledby="type-section-title">
-            <h4 id="type-section-title">{m['editor.sharedType']}</h4>
-            <div class="field-grid">
-              <div class="field wide">
-                <label for="type-name">{m['editor.name']}</label>
-                <input
-                  id="type-name"
-                  type="text"
-                  data-field="type-name"
-                  value={selectedObjectType.name}
-                  onchange={setTypeName}
-                />
-              </div>
-              <div class="field wide">
-                <span class="field-label">{m['editor.objectKind']}</span>
-                <p class="kind-readout" data-field="type-kind">
-                  <Icon name={kindIcon(selectedObjectType.kind)} size={14} />
-                  <span>
-                    {selectedKindInfo ? label(selectedKindInfo.labelKey) : selectedObjectType.kind}
-                  </span>
-                </p>
-              </div>
-              <div class="field">
-                <label for="type-width">{m['editor.width']}</label>
-                <input
-                  id="type-width"
-                  type="number"
-                  min="1"
-                  step="1"
-                  data-field="type-width"
-                  value={selectedObjectType.width}
-                  onchange={(event) => setTypeNumber('width', event)}
-                />
-              </div>
-              <div class="field">
-                <label for="type-height">{m['editor.height']}</label>
-                <input
-                  id="type-height"
-                  type="number"
-                  min="1"
-                  step="1"
-                  data-field="type-height"
-                  value={selectedObjectType.height}
-                  onchange={(event) => setTypeNumber('height', event)}
-                />
-              </div>
-              <div class="field">
-                <label for="type-opacity">{m['property.opacity']}</label>
-                <input
-                  id="type-opacity"
-                  type="number"
-                  min="0"
-                  max="1"
-                  step="0.05"
-                  data-field="type-opacity"
-                  value={selectedObjectType.opacity}
-                  onchange={setTypeOpacity}
-                />
-              </div>
-              <div class="field wide">
-                <label for="type-color">{m['editor.color']}</label>
-                <div class="color-control">
+            <section class="inspector-section" aria-labelledby="project-section-title">
+              <h4 id="project-section-title">{m['editor.projectSettings']}</h4>
+              <div class="field-grid">
+                <div class="field wide">
+                  <label for="project-name">{m['editor.projectName']}</label>
                   <input
-                    id="type-color"
-                    type="color"
-                    data-field="type-color"
-                    value={selectedObjectType.color}
-                    onchange={setTypeColor}
-                  />
-                  <input
-                    class="hex-input"
+                    id="project-name"
                     type="text"
-                    spellcheck="false"
-                    maxlength="7"
-                    data-field="type-color-hex"
-                    value={selectedObjectType.color}
-                    aria-label={m['editor.hexColor']}
-                    onchange={setTypeColorHex}
+                    data-field="project-name"
+                    value={doc.project.name}
+                    onchange={renameProject}
                   />
                 </div>
               </div>
-            </div>
-            <p class="note">{m['editor.kindFixed']}</p>
-          </section>
+            </section>
 
-          <section class="inspector-section" aria-labelledby="type-properties-title">
-            <h4 id="type-properties-title">{m['editor.typeProperties']}</h4>
-            <div class="field-grid">
-              {#each objectPropertyDescriptors as descriptor (descriptor.key)}
-                {@render propertyField(
-                  descriptor,
-                  selectedObjectType.properties[descriptor.key] ??
-                    (descriptor.type === 'number' ? 0 : ''),
-                  'type',
-                  (value) => setTypeProperty(descriptor.key, value),
-                )}
-              {/each}
-            </div>
-            <p class="note">
-              {selectedKindInfo ? label(selectedKindInfo.descriptionKey) : ''}
-              {#if selectedKindInfo && !selectedKindInfo.renderable}
-                <span class="note-extra">{m['editor.visualOnly']}</span>
-              {/if}
-            </p>
-          </section>
-
-          <div class="inspector-actions">
-            <button
-              type="button"
-              class="action-button accent"
-              data-action="inspector-add-instance"
-              disabled={activeLayerBlocked}
-              title={activeLayerBlocked ? m['editor.layerBlocked'] : m['editor.addInstance']}
-              onclick={() => addInstanceOfType(selectedObjectType.id)}
-            >
-              <Icon name="plus" size={13} />
-              <span>{m['editor.addInstance']}</span>
-            </button>
-            <button
-              type="button"
-              class="action-button"
-              data-action="duplicate-type"
-              onclick={duplicateObjectTypeAction}
-            >
-              <Icon name="copy" size={13} />
-              <span>{m['editor.duplicateType']}</span>
-            </button>
-            <button
-              type="button"
-              class="action-button danger"
-              data-action="delete-type"
-              disabled={selectedTypeUsage > 0}
-              title={selectedTypeUsage > 0 ? m['editor.deleteTypeInUse'] : m['editor.deleteType']}
-              onclick={deleteObjectTypeAction}
-            >
-              <Icon name="trash" size={13} />
-              <span>{m['editor.deleteType']}</span>
-            </button>
-          </div>
-        {:else}
-          <div class="identity">
-            <span
-              class="identity-swatch"
-              style:background={doc.project.settings.background}
-              aria-hidden="true"
-            ></span>
-            <div>
-              <strong>{doc.project.name}</strong>
-              <span>{activeScene.name}</span>
-            </div>
-          </div>
-
-          <section class="inspector-section" aria-labelledby="project-section-title">
-            <h4 id="project-section-title">{m['editor.projectSettings']}</h4>
-            <div class="field-grid">
-              <div class="field wide">
-                <label for="project-name">{m['editor.projectName']}</label>
-                <input
-                  id="project-name"
-                  type="text"
-                  data-field="project-name"
-                  value={doc.project.name}
-                  onchange={renameProject}
-                />
-              </div>
-            </div>
-          </section>
-
-          <section class="inspector-section" aria-labelledby="presentation-section-title">
-            <h4 id="presentation-section-title">{m['editor.presentation']}</h4>
-            <div class="field-grid">
-              <div class="field">
-                <label for="resolution-width">{m['editor.width']}</label>
-                <input
-                  id="resolution-width"
-                  type="number"
-                  min={MIN_RESOLUTION}
-                  max={MAX_RESOLUTION}
-                  step="1"
-                  data-axis="width"
-                  data-field="resolution-width"
-                  value={resolution[0]}
-                  onchange={setResolution}
-                />
-              </div>
-              <div class="field">
-                <label for="resolution-height">{m['editor.height']}</label>
-                <input
-                  id="resolution-height"
-                  type="number"
-                  min={MIN_RESOLUTION}
-                  max={MAX_RESOLUTION}
-                  step="1"
-                  data-axis="height"
-                  data-field="resolution-height"
-                  value={resolution[1]}
-                  onchange={setResolution}
-                />
-              </div>
-              <div class="field wide">
-                <label for="project-background">{m['editor.background']}</label>
-                <div class="color-control">
+            <section class="inspector-section" aria-labelledby="presentation-section-title">
+              <h4 id="presentation-section-title">{m['editor.presentation']}</h4>
+              <div class="field-grid">
+                <div class="field">
+                  <label for="resolution-width">{m['editor.width']}</label>
                   <input
-                    id="project-background"
-                    type="color"
-                    data-field="background"
-                    value={doc.project.settings.background}
-                    onchange={setBackground}
-                  />
-                  <input
-                    class="hex-input"
-                    type="text"
-                    spellcheck="false"
-                    maxlength="7"
-                    data-field="background-hex"
-                    value={doc.project.settings.background}
-                    aria-label={m['editor.hexColor']}
-                    onchange={setBackgroundHex}
+                    id="resolution-width"
+                    type="number"
+                    min={MIN_RESOLUTION}
+                    max={MAX_RESOLUTION}
+                    step="1"
+                    data-axis="width"
+                    data-field="resolution-width"
+                    value={resolution[0]}
+                    onchange={setResolution}
                   />
                 </div>
-              </div>
-              <div class="field wide">
-                <label class="switch-row" for="pixel-art">
+                <div class="field">
+                  <label for="resolution-height">{m['editor.height']}</label>
                   <input
-                    id="pixel-art"
-                    type="checkbox"
-                    data-field="pixel-art"
-                    checked={doc.project.settings.pixelArt}
-                    onchange={setPixelArt}
+                    id="resolution-height"
+                    type="number"
+                    min={MIN_RESOLUTION}
+                    max={MAX_RESOLUTION}
+                    step="1"
+                    data-axis="height"
+                    data-field="resolution-height"
+                    value={resolution[1]}
+                    onchange={setResolution}
                   />
-                  <span class="switch-track" aria-hidden="true"><span></span></span>
-                  <span>{m['editor.pixelArt']}</span>
-                </label>
+                </div>
+                <div class="field wide">
+                  <label for="project-background">{m['editor.background']}</label>
+                  <div class="color-control">
+                    <input
+                      id="project-background"
+                      type="color"
+                      data-field="background"
+                      value={doc.project.settings.background}
+                      onchange={setBackground}
+                    />
+                    <input
+                      class="hex-input"
+                      type="text"
+                      spellcheck="false"
+                      maxlength="7"
+                      data-field="background-hex"
+                      value={doc.project.settings.background}
+                      aria-label={m['editor.hexColor']}
+                      onchange={setBackgroundHex}
+                    />
+                  </div>
+                </div>
+                <div class="field wide">
+                  <label class="switch-row" for="pixel-art">
+                    <input
+                      id="pixel-art"
+                      type="checkbox"
+                      data-field="pixel-art"
+                      checked={doc.project.settings.pixelArt}
+                      onchange={setPixelArt}
+                    />
+                    <span class="switch-track" aria-hidden="true"><span></span></span>
+                    <span>{m['editor.pixelArt']}</span>
+                  </label>
+                </div>
               </div>
-            </div>
-            <p class="note">{m['editor.autosaveNote']}</p>
-          </section>
+              <p class="note">{m['editor.autosaveNote']}</p>
+            </section>
 
-          <section class="inspector-section" aria-labelledby="scene-properties-title">
-            <h4 id="scene-properties-title">{m['editor.sceneProperties']}</h4>
-            <div class="field-grid">
-              <div class="field wide">
-                <label for="scene-name">{m['editor.sceneName']}</label>
-                <input
-                  id="scene-name"
-                  type="text"
-                  data-field="scene-name"
-                  value={activeScene.name}
-                  onchange={renameScene}
-                />
+            <section class="inspector-section" aria-labelledby="scene-properties-title">
+              <h4 id="scene-properties-title">{m['editor.sceneProperties']}</h4>
+              <div class="field-grid">
+                <div class="field wide">
+                  <label for="scene-name">{m['editor.sceneName']}</label>
+                  <input
+                    id="scene-name"
+                    type="text"
+                    data-field="scene-name"
+                    value={activeScene.name}
+                    onchange={renameScene}
+                  />
+                </div>
+                {#each SCENE_PROPERTY_DESCRIPTORS as descriptor (descriptor.key)}
+                  {@render propertyField(
+                    descriptor,
+                    activeScene.properties[descriptor.key] ??
+                      (descriptor.type === 'number' ? 0 : ''),
+                    'scene',
+                    (value) => setScenePropertyValue(descriptor.key, value),
+                  )}
+                {/each}
               </div>
-              {#each SCENE_PROPERTY_DESCRIPTORS as descriptor (descriptor.key)}
-                {@render propertyField(
-                  descriptor,
-                  activeScene.properties[descriptor.key] ?? (descriptor.type === 'number' ? 0 : ''),
-                  'scene',
-                  (value) => setScenePropertyValue(descriptor.key, value),
-                )}
-              {/each}
-            </div>
-          </section>
+            </section>
 
-          <section class="inspector-section" aria-labelledby="layer-properties-title">
-            <h4 id="layer-properties-title">{m['editor.layerProperties']}</h4>
-            <p class="section-note">{m['editor.activeLayerHint']}</p>
-            <div class="field-grid">
-              {#each LAYER_PROPERTY_DESCRIPTORS as descriptor (descriptor.key)}
-                {@render propertyField(
-                  descriptor,
-                  activeLayer.properties[descriptor.key] ?? (descriptor.type === 'number' ? 0 : ''),
-                  'layer',
-                  (value) => setLayerPropertyValue(descriptor.key, value),
-                )}
-              {/each}
-            </div>
-          </section>
-        {/if}
-      </div>
-    </aside>
+            <section class="inspector-section" aria-labelledby="layer-properties-title">
+              <h4 id="layer-properties-title">{m['editor.layerProperties']}</h4>
+              <p class="section-note">{m['editor.activeLayerHint']}</p>
+              <div class="field-grid">
+                {#each LAYER_PROPERTY_DESCRIPTORS as descriptor (descriptor.key)}
+                  {@render propertyField(
+                    descriptor,
+                    activeLayer.properties[descriptor.key] ??
+                      (descriptor.type === 'number' ? 0 : ''),
+                    'layer',
+                    (value) => setLayerPropertyValue(descriptor.key, value),
+                  )}
+                {/each}
+              </div>
+            </section>
+          {/if}
+        </div>
+      </aside>
+    {/if}
   </div>
 
   <footer class="statusbar">
@@ -2941,7 +2991,11 @@
     </div>
 
     <p class="status-center">
-      {#if selected}
+      {#if workspaceView === 'events'}
+        {activeSheet.events.length}
+        {m['events.eventCount']} · {activeSheet.variables.length}
+        {m['events.variables']}
+      {:else if selected}
         {selectionReadout}
       {:else}
         {m['editor.viewportHint']}
@@ -3179,6 +3233,10 @@
     flex: 1;
     min-height: 0;
     overflow: hidden;
+  }
+
+  .workbench.events-view {
+    grid-template-columns: 258px minmax(0, 1fr);
   }
 
   .left-dock {
@@ -3720,6 +3778,46 @@
   .stage-context span {
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .view-switch {
+    display: flex;
+    flex: none;
+    gap: 2px;
+    align-items: center;
+    padding: 0 6px;
+    border-left: 1px solid var(--border);
+  }
+
+  .view-tab {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    height: 25px;
+    padding: 0 9px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--muted-2);
+    font: inherit;
+    font-size: 0.7rem;
+    cursor: pointer;
+  }
+
+  .view-tab:hover {
+    background: var(--surface-2);
+    color: var(--fg);
+  }
+
+  .view-tab[aria-pressed='true'] {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+  }
+
+  .view-tab:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
   }
 
   .viewport-toolbar {
@@ -4630,6 +4728,10 @@
       grid-template-columns: 1fr;
       grid-template-rows: auto auto auto;
       overflow: visible;
+    }
+
+    .workbench.events-view {
+      grid-template-columns: 1fr;
     }
 
     .stage-area {

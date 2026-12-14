@@ -6,6 +6,18 @@ description: Use when creating or changing blocks, event sheets, validation or t
 # Blocks and compiler
 
 - Pipeline: Blockly workspace JSON → own validated AST → JavaScript + source map.
+- Project format v3 stores one event sheet per scene (`evs_` ID) with typed
+  variables (`var_`), ordered events (`evt_`) and condition/action blocks
+  (`blk_`). Object and variable parameters store IDs, never display names.
+- `@faisca/project` validates the event-sheet envelope (IDs, limits, value
+  kinds, unique names). `@faisca/blocks` validates block semantics (known type,
+  role, parameter descriptors, ranges and references). `@faisca/blocks` must not
+  import `@faisca/project`.
+- The catalog currently has 25 blocks. Add labels and descriptions as message
+  keys in both pt-BR and en catalogs; no UI string is stored in a project file.
+- Triggers are conditions. An event without a condition runs every tick; empty
+  condition/action lists and multiple triggers are editor warnings, not format
+  errors.
 - Every block has a stable ID, typed inputs/outputs, Portuguese and English
   text, help, an example and at least one test.
 - Event order and instance selection are part of the language. Document them and

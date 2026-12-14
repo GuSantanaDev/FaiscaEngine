@@ -9,8 +9,13 @@ description: Use when changing project files, IDs, serialization or migrations.
   binary.
 - One scene per file, one object definition per file, one logic program per owner
   per file.
+- Format v3 embeds one `eventSheet` per scene. Limits: 200 variables, 1,000
+  events, 200 blocks per condition/action list, 32 parameters per block, 2,000
+  characters per text parameter. Sheet IDs derive from scene IDs during
+  migration so v2→v3 is deterministic.
 - IDs are UUIDv7 with a type prefix and are never reused. References use IDs, not
-  array positions or file names.
+  array positions or file names. Event sheets use `evs_`, events `evt_`,
+  variables `var_` and blocks `blk_`.
 - JSON is canonical: two-space indentation, LF, final newline, sorted keys,
   explicit array order, finite numbers, no timestamps or absolute paths.
 - Two saves of the same in-memory project must be byte-identical. Test the

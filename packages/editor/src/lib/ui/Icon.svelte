@@ -40,7 +40,8 @@
     | 'sound'
     | 'api'
     | 'control'
-    | 'group';
+    | 'group'
+    | 'events';
 
   let {
     name,
@@ -192,6 +193,9 @@
   {:else if name === 'group'}
     <rect x="3.5" y="3.5" width="11" height="11" rx="1.6" />
     <rect x="9.5" y="9.5" width="11" height="11" rx="1.6" />
+  {:else if name === 'events'}
+    <path d="M4 5.5h9M4 10h7M4 14.5h5" />
+    <path d="M14.5 3.5l-3.2 7h4.2L12.5 20.5l6.8-9h-4.1z" />
   {/if}
 </svg>
 

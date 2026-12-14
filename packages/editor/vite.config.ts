@@ -12,6 +12,7 @@ export default defineConfig({
   plugins: [svelte()],
   resolve: {
     alias: {
+      '@faisca/blocks': source('blocks'),
       '@faisca/core': source('core'),
       '@faisca/input': source('input'),
       '@faisca/project': source('project'),

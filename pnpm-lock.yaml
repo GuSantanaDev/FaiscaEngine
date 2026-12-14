@@ -301,6 +301,9 @@ importers:
 
   packages/editor:
     dependencies:
+      '@faisca/blocks':
+        specifier: workspace:*
+        version: link:../blocks
       '@faisca/core':
         specifier: workspace:*
         version: link:../core

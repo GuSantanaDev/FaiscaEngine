@@ -1,5 +1,5 @@
 /** Type prefixes used by project files. Keep in sync with docs/format.md. */
-export type IdPrefix = 'prj' | 'scn' | 'obj' | 'lay' | 'ins';
+export type IdPrefix = 'prj' | 'scn' | 'obj' | 'lay' | 'ins' | 'evs' | 'evt' | 'blk' | 'var';
 
 export interface IdOptions {
   /** Milliseconds since the Unix epoch. Defaults to `Date.now()`. */

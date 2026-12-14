@@ -4,11 +4,9 @@ Faísca is an open-source 2D game engine with visual block programming, built in
 public and in phases. It aims to be approachable for beginners, pleasant for
 teams and honest about what it supports.
 
-> **Status: Phase 2 complete.** The runtime core is joined by a minimal editor:
-> scenes, layers, object types with typed properties, a draggable SVG viewport,
-> inspector, undo/redo, canonical project JSON, local autosave, file
-> import/export and a WebGL2 preview. The Phase 1 runtime demo remains available
-> in its own tab. Blocks, gameplay, assets and export are still ahead; Phase 3
+> **Status: Phase 2 complete, editor expanding.** The runtime core is joined by
+> an editor with object kinds, typed properties and a visual event sheet. Sprite
+> editing, tile painting, gameplay execution and export are still ahead; Phase 3
 > starts the block compiler. See [ROADMAP.md](ROADMAP.md).
 
 Read this in [Português (Brasil)](README.pt-BR.md).
@@ -45,9 +43,11 @@ pnpm dev
 
 Open <http://localhost:5173>. The editor opens on a valid default project: add
 objects, drag them in the viewport, edit position, size and color in the
-inspector, then use **Save file** to keep a canonical JSON copy. The project is
-autosaved in the browser and survives a reload. The **Runtime demo** tab keeps
-the Phase 1 10,000-sprite benchmark. Blocks and exported games do not exist yet.
+inspector, then use **Save file** to keep a canonical JSON copy. Switch to
+**Events** to build a per-scene event sheet with variables, triggers, conditions
+and actions. The project is autosaved in the browser and survives a reload. The
+**Runtime demo** tab keeps the Phase 1 10,000-sprite benchmark. The event sheet
+is not executed in the preview yet, and exported games do not exist yet.
 
 Verify everything:
 
@@ -103,16 +103,20 @@ tests/         architecture and cross-package tests
 - WebGL2 instanced renderer with texture batching, camera culling, high-DPI cap
   and context-loss recovery.
 - Keyboard action map with held/pressed snapshots.
-- Project format v2: prefixed UUIDv7 IDs, canonical JSON with sorted keys and a
+- Project format v3: prefixed UUIDv7 IDs, canonical JSON with sorted keys and a
   final newline, validation of untrusted input, format-version gate,
-  document-wide reference checks and an automatic v1→v2 migration.
+  document-wide reference checks and automatic v1→v2→v3 migrations.
 - Object kinds: sprite, player, text, tilemap, sound, API, control and group,
   each with a typed property catalog. Scenes and layers also have typed
   properties; logical types remain selectable without being drawn in preview.
+- Visual event sheets per scene: typed variables, ordered events, triggers,
+  conditions and 25 ready-made actions with validated parameters. Triggers,
+  conditions and actions render as blocks; object and variable references use
+  IDs, and the same undo/redo path covers every edit.
 - Editor workspace: scenes, layers and object instances; SVG selection and
   dragging; inspector for project, scene, layer, type and instance; add object
   kinds/instances; duplicate/delete; keyboard nudge and delete; undo/redo; scene
-  and layer visibility/locking.
+  and layer visibility/locking; Scene/Events view switch.
 - Local-first persistence: debounced localStorage autosave, save/import of a
   canonical `.faisca.json` file, a reload that keeps the project, and editing
   with the network disabled after the page has loaded.
@@ -122,17 +126,19 @@ tests/         architecture and cross-package tests
   a focus-trapped preview modal and Lighthouse accessibility 1.0 in Chromium 152.
 - 10,000 moving sprites with one draw call, measured at 60.0 fps on the named
   hardware; software-rendering results are published too.
-- 90 unit, architecture and UI tests.
+- 102 unit, architecture and UI tests.
 
 ## What does not work yet
 
 - Image, audio and font assets; renderable object types use solid colour only.
-  Event sheets, sprite animation editing and tile painting are not implemented.
-- The Git-oriented directory working copy; Phase 2 uses one canonical JSON
+  Sprite animation editing and tile painting are not implemented.
+- Event sheets are edited and validated but not executed or compiled yet; the
+  preview still shows the scene without logic.
+- The Git-oriented directory working copy; the editor uses one canonical JSON
   document for browser storage and import/export.
 - Offline cold start and PWA installation: the editor must load from a server
   once; service-worker caching is Phase 5.
-- Blocks, validation and the compiler (Phase 3).
+- The block compiler, script blocks and block/code side-by-side view (Phase 3).
 - Physics, gameplay behaviors, audio, animation and particles (Phase 4).
 - Export pipeline, exported game runtime and its 300 KB size measurement
   (Phase 5).
@@ -148,6 +154,8 @@ tests/         architecture and cross-package tests
 - [Project format](docs/format.md)
 - [Metrics and benchmarks](docs/metrics.md)
 - [Phase 2 report](docs/reports/phase-2.md)
+- [Object kinds report](docs/reports/object-kinds-expansion.md)
+- [Event sheets report](docs/reports/event-sheets-expansion.md)
 - [Architecture decisions](docs/adr/)
 - [Roadmap](ROADMAP.md)
 - [Platform support](PLATFORMS.md)

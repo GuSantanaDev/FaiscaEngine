@@ -5,29 +5,40 @@ import {
   addLayer,
   addObject,
   addScene,
+  addEvent,
+  addEventBlock,
+  addEventVariable,
   assertValidProject,
   canonicalJson,
   createId,
   createProjectDocument,
   duplicateObject,
+  getEventSheet,
   getScene,
   isId,
   isRenderableKind,
   LAYER_PROPERTY_DESCRIPTORS,
+  moveEventBlock,
   OBJECT_KINDS,
   OBJECT_PROPERTY_DESCRIPTORS,
   parseProject,
   ProjectError,
+  removeEvent,
+  removeEventBlock,
+  removeEventVariable,
   removeInstance,
   removeLayer,
   removeObject,
   removeScene,
+  renameEventSheet,
   resolveInstance,
   resolveSceneInstances,
   serializeProject,
   setLayerProperty,
   setObjectProperty,
   setSceneProperty,
+  updateEventBlock,
+  updateEventVariable,
   updateInstance,
   updateLayer,
   updateObject,
@@ -129,6 +140,8 @@ describe('project document', () => {
     expect(scene.instances).toEqual([]);
     expect(scene.properties.gravityY).toBe(980);
     expect(scene.layers[0]?.properties.opacity).toBe(1);
+    expect(scene.eventSheet.events).toEqual([]);
+    expect(isId(scene.eventSheet.id, 'evs')).toBe(true);
   });
 
   it('rejects invalid structure and references', () => {
@@ -161,12 +174,12 @@ describe('project document', () => {
     expect(errorCode(() => parseProject('not json'))).toBe('E_JSON');
     expect(
       errorCode(() =>
-        parseProject(JSON.stringify({ formatVersion: 3, project: {}, scenes: {}, objects: {} })),
+        parseProject(JSON.stringify({ formatVersion: 4, project: {}, scenes: {}, objects: {} })),
       ),
     ).toBe('E_FORMAT_NEWER');
   });
 
-  it('migrates format v1 to v2 deterministically', () => {
+  it('migrates format v1 to the current version deterministically', () => {
     const current = fixture();
     const legacy = JSON.parse(serializeProject(current)) as {
       formatVersion: number;
@@ -184,6 +197,7 @@ describe('project document', () => {
 
     for (const scene of Object.values(legacy.scenes)) {
       delete scene.properties;
+      delete scene.eventSheet;
 
       for (const layer of scene.layers as Record<string, unknown>[]) {
         delete layer.properties;
@@ -193,7 +207,7 @@ describe('project document', () => {
     const text = JSON.stringify(legacy);
     const migrated = parseProject(text);
 
-    expect(migrated.formatVersion).toBe(2);
+    expect(migrated.formatVersion).toBe(3);
     expect(migrated.objects[migrated.project.objects[0]!]).toMatchObject({
       kind: 'sprite',
       opacity: 1,
@@ -209,10 +223,42 @@ describe('project document', () => {
     const scene = migrated.scenes[migrated.project.scenes[0]!]!;
     expect(scene.properties.gravityY).toBe(980);
     expect(scene.layers[0]?.properties.parallaxX).toBe(1);
+    expect(scene.eventSheet.id).toBe(`evs_${scene.id.slice(4)}`);
+    expect(scene.eventSheet.variables).toEqual([]);
+    expect(scene.eventSheet.events).toEqual([]);
 
     const once = serializeProject(migrated);
     expect(serializeProject(parseProject(once))).toBe(once);
     expect(serializeProject(parseProject(text))).toBe(once);
+  });
+
+  it('migrates v2 scenes to empty event sheets and keeps their data', () => {
+    const current = fixture();
+    const legacy = JSON.parse(serializeProject(current)) as {
+      formatVersion: number;
+      scenes: Record<string, Record<string, unknown>>;
+    };
+
+    legacy.formatVersion = 2;
+
+    for (const scene of Object.values(legacy.scenes)) {
+      delete scene.eventSheet;
+    }
+
+    const migrated = parseProject(JSON.stringify(legacy));
+    const original = current.scenes[current.project.scenes[0]!]!;
+    const scene = migrated.scenes[migrated.project.scenes[0]!]!;
+
+    expect(migrated.formatVersion).toBe(3);
+    expect(scene.name).toBe(original.name);
+    expect(scene.instances).toEqual(original.instances);
+    expect(scene.eventSheet.id).toBe(`evs_${scene.id.slice(4)}`);
+    expect(scene.eventSheet.name).toBe('Events');
+    expect(scene.eventSheet.variables).toEqual([]);
+    expect(scene.eventSheet.events).toEqual([]);
+    expect(serializeProject(parseProject(serializeProject(migrated)))).toBe(
+      serializeProject(migrated),
+    );
   });
 });
 
@@ -338,6 +384,137 @@ describe('object kinds and properties', () => {
     expect(issues.some((issue) => issue.includes('properties.speed'))).toBe(true);
     expect(issues.some((issue) => issue.includes('properties.maxHealth'))).toBe(true);
     expect(issues.some((issue) => issue.includes('properties.gravityY'))).toBe(true);
+  });
+
+  it('creates, updates and removes event sheet variables', () => {
+    const document = fixture();
+    const sceneId = document.project.scenes[0]!;
+    const sheet = getEventSheet(document, sceneId);
+    const score = addEventVariable(document, sceneId, {
+      name: 'Score',
+      type: 'number',
+      initial: 10,
+    });
+
+    expect(isId(score.id, 'var')).toBe(true);
+    expect(sheet.variables).toHaveLength(1);
+    expect(
+      errorCode(() => addEventVariable(document, sceneId, { name: 'score', type: 'number' })),
+    ).toBe('E_VARIABLE_EXISTS');
+
+    updateEventVariable(document, sceneId, score.id, { name: 'Points', type: 'text' });
+    expect(score).toMatchObject({ name: 'Points', type: 'text', initial: '' });
+    expect(
+      errorCode(() => updateEventVariable(document, sceneId, score.id, { type: 'bad' as never })),
+    ).toBe('E_INVALID_EVENT');
+    expect(
+      errorCode(() =>
+        updateEventVariable(document, sceneId, score.id, { name: 'Renamed', initial: 5 }),
+      ),
+    ).toBe('E_INVALID_EVENT');
+    expect(score.name).toBe('Points');
+
+    const event = addEvent(document, sceneId);
+    const setter = addEventBlock(document, sceneId, event.id, 'action', 'action.setVariable', {
+      variable: score.id,
+      value: '5',
+    });
+
+    expect(errorCode(() => removeEventVariable(document, sceneId, score.id))).toBe(
+      'E_VARIABLE_IN_USE',
+    );
+    removeEventBlock(document, sceneId, event.id, setter.id);
+    removeEventVariable(document, sceneId, score.id);
+    expect(sheet.variables).toEqual([]);
+    expect(validateProject(document)).toEqual([]);
+  });
+
+  it('creates, reorders and removes events and blocks', () => {
+    const document = fixture();
+    const sceneId = document.project.scenes[0]!;
+    const sheet = getEventSheet(document, sceneId);
+    const first = addEvent(document, sceneId, 'First');
+    const second = addEvent(document, sceneId, 'Second');
+    const trigger = addEventBlock(document, sceneId, first.id, 'condition', 'trigger.start', {});
+    const log = addEventBlock(document, sceneId, first.id, 'action', 'action.log', {
+      message: 'Hello',
+    });
+
+    expect(isId(first.id, 'evt')).toBe(true);
+    expect(isId(trigger.id, 'blk')).toBe(true);
+    expect(first.enabled).toBe(true);
+    expect(sheet.events.map((event) => event.id)).toEqual([first.id, second.id]);
+
+    updateEventBlock(document, sceneId, first.id, log.id, 'action.log', { message: 'Changed' });
+    expect(log.params.message).toBe('Changed');
+    moveEventBlock(document, sceneId, first.id, log.id, -1);
+    expect(first.actions[0]?.id).toBe(log.id);
+    expect(errorCode(() => updateEventBlock(document, sceneId, first.id, log.id, '', {}))).toBe(
+      'E_INVALID_EVENT',
+    );
+
+    removeEventBlock(document, sceneId, first.id, trigger.id);
+    expect(first.conditions).toEqual([]);
+    removeEvent(document, sceneId, first.id);
+    expect(sheet.events.map((event) => event.id)).toEqual([second.id]);
+    expect(validateProject(document)).toEqual([]);
+  });
+
+  it('rejects invalid names, parameter values and oversized parameter bags', () => {
+    const document = fixture();
+    const sceneId = document.project.scenes[0]!;
+    const event = addEvent(document, sceneId);
+
+    expect(errorCode(() => renameEventSheet(document, sceneId, '   '))).toBe('E_INVALID_NAME');
+    expect(errorCode(() => renameEventSheet(document, sceneId, 'x'.repeat(81)))).toBe(
+      'E_INVALID_EVENT',
+    );
+    expect(
+      errorCode(() =>
+        addEventBlock(document, sceneId, event.id, 'action', 'action.log', {
+          message: Number.NaN,
+        }),
+      ),
+    ).toBe('E_INVALID_EVENT');
+    expect(errorCode(() => addEventBlock(document, sceneId, event.id, 'action', '', {}))).toBe(
+      'E_INVALID_EVENT',
+    );
+
+    const params = Object.fromEntries(
+      Array.from({ length: 33 }, (_, index) => [`key${index}`, index]),
+    );
+    expect(
+      errorCode(() => addEventBlock(document, sceneId, event.id, 'action', 'action.log', params)),
+    ).toBe('E_INVALID_EVENT');
+    expect(event.actions).toEqual([]);
+  });
+
+  it('validates event sheet IDs, uniqueness and values', () => {
+    const document = fixture();
+    const scene = document.scenes[document.project.scenes[0]!]!;
+    const sheet = scene.eventSheet;
+    const event = addEvent(document, scene.id);
+    const block = addEventBlock(document, scene.id, event.id, 'condition', 'trigger.start', {});
+    addEventVariable(document, scene.id, { name: 'Health', type: 'number', initial: 3 });
+    const second = addEventVariable(document, scene.id, {
+      name: 'Mana',
+      type: 'text',
+      initial: '',
+    });
+    second.name = 'health';
+
+    block.params.extra = 'value';
+    sheet.variables[0]!.initial = 'wrong';
+    event.comment = 'x'.repeat(501);
+
+    const otherScene = addScene(document, 'Other');
+    otherScene.eventSheet.id = sheet.id;
+
+    const issues = validateProject(document);
+    expect(issues.some((issue) => issue.includes('variables[1].name'))).toBe(true);
+    expect(issues.some((issue) => issue.includes('variables[0].initial'))).toBe(true);
+    expect(issues.some((issue) => issue.includes('eventSheet.events[0].comment'))).toBe(true);
+    expect(issues.some((issue) => issue.includes('duplicate event sheet ID'))).toBe(true);
   });
 
   it('resolves kind, visibility and opacity overrides', () => {

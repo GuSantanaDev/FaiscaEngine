@@ -1,9 +1,11 @@
 # Architecture
 
-**Status:** Phase 2 accepted (2026-12-14). `@faisca/core`, `@faisca/input`,
-`@faisca/render` and `@faisca/project` are implemented. The editor creates and
-saves scenes and objects, autosaves locally and previews the scene with WebGL2.
-Blocks, gameplay, physics, audio, plugins and export are still planned; this
+**Status:** Phase 2 accepted (2026-12-14), with post-acceptance editor
+expansion. `@faisca/core`, `@faisca/input`, `@faisca/render`,
+`@faisca/project` and the `@faisca/blocks` catalog/validation are implemented.
+The editor creates and saves scenes and objects, edits per-scene event sheets,
+autosaves locally and previews the scene with WebGL2. The block compiler,
+gameplay execution, physics, audio, plugins and export are still planned; this
 document records both what exists and the constraints for later phases.
 
 ## Goals
@@ -215,6 +217,11 @@ validation, canonical JSON and structural operations live in the pure
 renders typed properties for project, scene, layer, type and instance selection.
 Logical types stay selectable as dashed placeholders in the scene but are not
 drawn by the preview; layer opacity and tint are applied by both renderers.
+The Scene/Events switch opens the event view for the active scene: typed
+variables, ordered events and condition/action blocks rendered from the pure
+`@faisca/blocks` catalog, with a labelled block picker, typed parameter fields
+and inline warnings for empty or invalid events. Every event edit goes through
+the same undo/redo command path as scene edits.
 Keyboard users can select objects in the list, nudge with arrows (Shift for
 10 px), delete with Delete/Backspace and undo with Ctrl/Cmd+Z. The same
 operations are available from the inspector. The preview is a focus-trapped
@@ -224,8 +231,9 @@ disable transitions. Strings live in pt-BR and en catalogs kept in parity by a
 test.
 
 The project format is described in [format.md](format.md),
-[ADR-0009](adr/0009-phase-2-project-document.md) and
-[ADR-0010](adr/0010-object-kinds-and-properties.md).
+[ADR-0009](adr/0009-phase-2-project-document.md),
+[ADR-0010](adr/0010-object-kinds-and-properties.md) and
+[ADR-0011](adr/0011-event-sheets.md).
 
 ## Security model
 
@@ -245,5 +253,6 @@ object and typed-array ECS, scenes, seeded RNG, keyboard input, camera and the
 WebGL2 instanced renderer, demonstrated by the 10,000-sprite scene. Phase 2 adds
 the pure project model, canonical JSON, validation, scenes, layers, object
 kinds, typed properties, inspector, undo/redo, autosave, import/export and the
-WebGL2 preview. No block compiler, gameplay system, asset pipeline or exporter
-exists yet.
+WebGL2 preview. The post-acceptance expansion adds format v3 event sheets, the
+pure `@faisca/blocks` catalog and validation, and the event-sheet editor. No
+block compiler, gameplay system, asset pipeline or exporter exists yet.

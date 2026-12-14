@@ -15,6 +15,7 @@ boundaries, the runtime model, the project format or platform commitments.
 | [0008](0008-platform-policy.md)             | Platform policy and evidence                 | Accepted |
 | [0009](0009-phase-2-project-document.md)    | Phase 2 project document and persistence     | Accepted |
 | [0010](0010-object-kinds-and-properties.md) | Object kinds and typed properties            | Accepted |
+| [0011](0011-event-sheets.md)                | Event sheets and the block catalog           | Accepted |
 
 ## Adding an ADR
 

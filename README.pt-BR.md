@@ -4,14 +4,11 @@ Faísca é uma engine 2D de código aberto com programação em blocos, constru�
 público e por fases. O objetivo é ser acessível para iniciantes, agradável para
 equipes e honesta sobre o que suporta.
 
-> **Status: Fase 2 concluída.** O núcleo do runtime agora tem um editor mínimo:
-> cenas, camadas, tipos de objeto com propriedades tipadas, viewport SVG com
-> arraste, inspetor, desfazer/refazer, JSON de projeto canônico, autosave local,
-> importação/exportação e pré-visualização WebGL2. A demo de runtime da Fase 1
-> continua em outra aba. Blocos, gameplay, assets e exportação ainda virão; a
-> Fase 3 começa o compilador de blocos. Veja o [ROADMAP.md](ROADMAP.md).
-> Blocos, jogabilidade, assets e exportação ainda estão por vir; a Fase 3 inicia
-> o compilador de blocos. Veja o [ROADMAP.md](ROADMAP.md).
+> **Status: Fase 2 concluída, editor em expansão.** O núcleo do runtime agora
+> tem um editor com tipos de objeto, propriedades tipadas e folha de eventos
+> visual. Edição de sprites, pintura de tiles, execução de jogabilidade e
+> exportação ainda virão; a Fase 3 começa o compilador de blocos. Veja o
+> [ROADMAP.md](ROADMAP.md).
 
 Read this in [English](README.md).
 
@@ -49,10 +46,12 @@ pnpm dev
 
 Abra <http://localhost:5173>. O editor abre em um projeto padrão válido: adicione
 objetos, arraste-os no viewport, ajuste posição, tamanho e cor no inspetor e use
-**Salvar arquivo** para guardar uma cópia JSON canônica. O projeto é salvo
-automaticamente no navegador e sobrevive a um recarregamento. A aba **Demo do
-runtime** mantém o benchmark de 10.000 sprites da Fase 1. Blocos e jogos
-exportados ainda não existem.
+**Salvar arquivo** para guardar uma cópia JSON canônica. Alterne para **Eventos**
+para montar uma folha de eventos por cena com variáveis, gatilhos, condições e
+ações. O projeto é salvo automaticamente no navegador e sobrevive a um
+recarregamento. A aba **Demo do runtime** mantém o benchmark de 10.000 sprites da
+Fase 1. A folha de eventos ainda não é executada na prévia e jogos exportados
+ainda não existem.
 
 Verifique tudo:
 
@@ -108,18 +107,22 @@ tests/         testes de arquitetura e entre pacotes
 - Renderizador WebGL2 com instancing, lotes por textura, culling pela câmera,
   limite de alta densidade e recuperação de perda de contexto.
 - Mapa de ações de teclado com snapshots de pressionado/held.
-- Formato de projeto v2: IDs UUIDv7 com prefixo, JSON canônico com chaves
+- Formato de projeto v3: IDs UUIDv7 com prefixo, JSON canônico com chaves
   ordenadas e newline final, validação de entrada não confiável, portão de
-  versão, checagem de referências em todo o documento e migração automática
-  v1→v2.
+  versão, checagem de referências em todo o documento e migrações automáticas
+  v1→v2→v3.
 - Tipos de objeto: sprite, jogador, texto, tilemap, som, API, controle e grupo,
   cada um com catálogo de propriedades tipadas. Cenas e camadas também têm
   propriedades tipadas; tipos lógicos continuam selecionáveis sem serem
   desenhados na prévia.
+- Folhas de eventos visuais por cena: variáveis tipadas, eventos ordenados,
+  gatilhos, condições e 25 ações prontas com parâmetros validados. Gatilhos,
+  condições e ações aparecem como blocos; referências a objetos e variáveis usam
+  IDs, e o mesmo caminho de desfazer/refazer cobre cada edição.
 - Editor: cenas, camadas e instâncias de objetos; seleção e arraste no SVG;
   inspetor de projeto, cena, camada, tipo e instância; adicionar tipos e
   instâncias; duplicar/excluir; setas para ajuste e Delete; desfazer e refazer;
-  visibilidade e bloqueio de camadas.
+  visibilidade e bloqueio de camadas; alternância entre Cena e Eventos.
 - Persistência local: autosave com debounce no localStorage, salvar/importar um
   arquivo `.faisca.json` canônico, recarregar sem perder o projeto e editar com
   a rede desligada depois que a página carregou.
@@ -130,17 +133,20 @@ tests/         testes de arquitetura e entre pacotes
   Chromium 152.
 - 10.000 sprites em movimento com uma chamada de desenho, medidos a 60,0 fps no
   hardware nomeado; resultados de renderização por software também publicados.
-- 90 testes de unidade, arquitetura e interface.
+- 102 testes de unidade, arquitetura e interface.
 
 ## O que ainda não funciona
 
-- Assets de imagem, áudio e fonte; tipos visuais usam apenas cor sólida. Folhas
-  de evento, edição de animações de sprite e pintura de tiles não existem.
-- A cópia de trabalho em diretório amigável ao Git; a Fase 2 usa um documento
+- Assets de imagem, áudio e fonte; tipos visuais usam apenas cor sólida. Edição
+  de animações de sprite e pintura de tiles não existem.
+- Folhas de evento são editadas e validadas, mas ainda não são executadas nem
+  compiladas; a prévia continua mostrando a cena sem lógica.
+- A cópia de trabalho em diretório amigável ao Git; o editor usa um documento
   JSON canônico para armazenamento no navegador e importação/exportação.
 - Início offline e instalação como PWA: o editor precisa carregar de um servidor
   uma vez; o cache com service worker é da Fase 5.
-- Blocos, validação e compilador (Fase 3).
+- O compilador de blocos, blocos de script e a visão lado a lado bloco/código
+  (Fase 3).
 - Física, comportamentos de jogo, áudio, animação e partículas (Fase 4).
 - Pipeline de exportação, runtime exportado e a medição de 300 KB (Fase 5).
 - Depurador, replay e testes de jogo (Fase 6).
@@ -155,6 +161,8 @@ tests/         testes de arquitetura e entre pacotes
 - [Formato do projeto](docs/format.md)
 - [Métricas e benchmarks](docs/metrics.md)
 - [Relatório da Fase 2](docs/reports/phase-2.md)
+- [Relatório de tipos de objeto](docs/reports/object-kinds-expansion.md)
+- [Relatório de folhas de evento](docs/reports/event-sheets-expansion.md)
 - [Decisões de arquitetura](docs/adr/)
 - [Roadmap](ROADMAP.md)
 - [Plataformas](PLATFORMS.md)
