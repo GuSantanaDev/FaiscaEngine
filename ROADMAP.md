@@ -4,7 +4,7 @@ Faísca is built in phases with explicit acceptance gates. There are no promised
 dates; a phase is done when its gate is met and the report is published. The
 master brief lives in the project history, not in this file.
 
-## Phase 0 — Foundation (in progress)
+## Phase 0 — Foundation (accepted 2026-12-13)
 
 Deliver monorepo, CI, ADRs, agent skills, package boundaries, accessible editor
 shell, bilingual catalogs and the local quality gate.
@@ -12,7 +12,11 @@ shell, bilingual catalogs and the local quality gate.
 **Gate:** `pnpm check` passes on Windows and in the Linux/Windows CI matrix.
 The editor shell opens, switches languages and has no console errors.
 
-## Phase 1 — Runtime core
+**Result:** green CI run
+[49171747137](https://github.com/GuSantanaDev/FaiscaEngine/actions/runs/49171747137)
+on Ubuntu and Windows with Node 24 and 26. Editor checked in Chromium 152.
+
+## Phase 1 — Runtime core (in progress)
 
 Fixed-step loop, ECS with typed arrays, scenes, seeded RNG, WebGL2 batching and
 instancing, camera, input and culling.

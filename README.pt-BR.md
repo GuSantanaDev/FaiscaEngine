@@ -4,9 +4,11 @@ Faísca é uma engine 2D de código aberto com programação em blocos, constru�
 público e por fases. O objetivo é ser acessível para iniciantes, agradável para
 equipes e honesta sobre o que suporta.
 
-> **Status: Fase 0.** O repositório tem o monorepo, CI, registros de
-> arquitetura, skills de agente e um shell de editor acessível. Ainda não é
-> possível criar ou rodar jogos. Veja o [ROADMAP.md](ROADMAP.md).
+> **Status: Fase 0 concluída; Fase 1 em andamento.** O repositório tem o
+> monorepo, CI verde em Windows e Linux, registros de arquitetura, skills de
+> agente e um shell de editor acessível. O núcleo do runtime está sendo
+> construído; ainda não é possível criar ou rodar jogos. Veja o
+> [ROADMAP.md](ROADMAP.md).
 
 Read this in [English](README.md).
 

@@ -10,7 +10,7 @@ export const en = {
     'Monorepo, CI, architecture decisions and the editor shell. The game runtime is not part of this phase yet.',
   'status.works': 'What already exists',
   'status.works.monorepo': 'pnpm monorepo with strict TypeScript',
-  'status.works.ci': 'CI configured for Windows and Linux',
+  'status.works.ci': 'CI green on Windows and Linux',
   'status.works.i18n': 'Interface in Portuguese and English',
   'status.works.a11y': 'Keyboard navigation and accessible layout',
   'status.next': 'Next step',

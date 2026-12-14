@@ -4,9 +4,10 @@ Faísca is an open-source 2D game engine with visual block programming, built in
 public and in phases. It aims to be approachable for beginners, pleasant for
 teams and honest about what it supports.
 
-> **Status: Phase 0.** The repository has the monorepo, CI, architecture
-> records, agent skills and an accessible editor shell. It cannot create or run
-> games yet. See [ROADMAP.md](ROADMAP.md).
+> **Status: Phase 0 complete; Phase 1 in progress.** The repository has a
+> monorepo, green CI on Windows and Linux, architecture records, agent skills
+> and an accessible editor shell. The runtime core is being built; it cannot
+> create or run games yet. See [ROADMAP.md](ROADMAP.md).
 
 Read this in [Português (Brasil)](README.pt-BR.md).
 

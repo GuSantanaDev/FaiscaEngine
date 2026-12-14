@@ -1,9 +1,10 @@
 # Agent instructions
 
-Faísca is a 2D game engine with visual block programming. Phase 0 is implemented
-and verified on Windows; the Linux CI gate is still pending a GitHub remote.
-The repository has the monorepo, CI workflow, ADRs, agent skills, package
-boundaries and an accessible editor shell. The game runtime does not exist yet.
+Faísca is a 2D game engine with visual block programming. Phase 0 is accepted:
+`pnpm check` is green locally and in GitHub Actions on Ubuntu/Windows with Node
+24/26. Phase 1 (runtime core) is in progress. The repository has the monorepo,
+CI, ADRs, agent skills, package boundaries and an accessible editor shell. The
+game runtime does not exist yet.
 
 ## Current decisions
 

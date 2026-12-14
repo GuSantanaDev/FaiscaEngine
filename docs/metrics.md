@@ -49,7 +49,7 @@ build 19045. Node 26.15.0, pnpm 12.29.0.
 | Editor total               | 44.41 kB raw / 17.65 kB gzip | Sum of the three assets                                                   |
 | `pnpm check`               | 17.6–20.3 s                  | Local warm cache; 0 errors, 0 warnings                                    |
 | Editor browser check       | Passed                       | Chromium 152.0.7977.167, 1000×700, pt-BR/en, skip link, no console errors |
-| Linux CI                   | Not executed                 | Workflow prepared; requires a GitHub remote                               |
+| GitHub Actions CI          | Green                        | Run 49171747137; Ubuntu/Windows × Node 24/26; 26–80 s per job             |
 
 Phase 0 has no game runtime, so the 300 KB, 10,000 sprite and 3,000 Android
 targets are explicitly **not measured**. Do not treat the editor shell size as a

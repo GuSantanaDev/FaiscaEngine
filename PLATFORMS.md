@@ -35,14 +35,14 @@ Legend:
 
 ## Continuous integration
 
-| Target         | Build             | Tests             | Evidence                                                                     | Status                 |
-| -------------- | ----------------- | ----------------- | ---------------------------------------------------------------------------- | ---------------------- |
-| Windows        | Local pass        | Local pass        | `pnpm check` on Windows 10 build 19045, Node 26.15.0; workflow not run in CI | Not yet executed in CI |
-| Linux (Ubuntu) | Workflow prepared | Workflow prepared | Requires a GitHub remote                                                     | Not yet executed       |
+| Target         | Build | Tests | Evidence                                                                                                            | Status |
+| -------------- | ----- | ----- | ------------------------------------------------------------------------------------------------------------------- | ------ |
+| Windows        | Yes   | Yes   | CI run [49171747137](https://github.com/GuSantanaDev/FaiscaEngine/actions/runs/49171747137), 2026-12-13, Node 24/26 | Tested |
+| Linux (Ubuntu) | Yes   | Yes   | CI run [49171747137](https://github.com/GuSantanaDev/FaiscaEngine/actions/runs/49171747137), 2026-12-13, Node 24/26 | Tested |
 
-**Rule:** both CI rows stay "not yet executed" until a GitHub Actions run is
-green. A local pass is recorded separately from CI evidence. No document, README
-or release note may claim Linux support before the CI run.
+**Rule:** both CI rows stay green on every change. A local pass is recorded
+separately from CI evidence. No document, README or release note may claim a
+platform as supported without a green run or a documented manual run.
 
 ## Signing and distribution
 

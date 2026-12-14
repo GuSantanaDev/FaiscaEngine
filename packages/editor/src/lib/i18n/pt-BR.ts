@@ -8,7 +8,7 @@ export const ptBR = {
     'Monorepo, CI, decisões de arquitetura e o shell do editor. O runtime de jogo ainda não faz parte desta fase.',
   'status.works': 'O que já existe',
   'status.works.monorepo': 'Monorepo pnpm com TypeScript estrito',
-  'status.works.ci': 'CI configurada para Windows e Linux',
+  'status.works.ci': 'CI validada para Windows e Linux',
   'status.works.i18n': 'Interface em português e inglês',
   'status.works.a11y': 'Navegação por teclado e layout acessível',
   'status.next': 'Próximo passo',
