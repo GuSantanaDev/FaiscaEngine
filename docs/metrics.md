@@ -114,17 +114,18 @@ the inspector expansion. Historical Phase 2 numbers above are unchanged.
 **Scope:** post-Phase 2 format v3, block catalog/validation, event-sheet editor
 and migration. Historical numbers above are unchanged.
 
-| Measurement        | Result                                                                                 | Notes                                                           |
-| ------------------ | -------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Editor bundle      | 271.94 kB JS / 79.35 kB gzip; 55.72 kB CSS / 9.54 kB gzip; 0.84 kB HTML / 0.47 kB gzip | Editor, not a game runtime                                      |
-| Editor total       | 328.50 kB raw / 89.36 kB gzip                                                          | Sum of the three assets                                         |
-| Tests              | 102 passed in 12 files, 4.95 s                                                         | Includes v1→v3/v2→v3, catalog and event-sheet validation        |
-| `pnpm check`       | 53.0 s; 66.0 s cold cache, green                                                       | Lint, formatting, types, tests and production build             |
-| Acceptance         | 23/23 checks; zero console errors                                                      | Edge 92 at 1364×700; picker, variables, events, undo and reload |
-| Autosave document  | 3,741 B with 2 variables, 3 events and 5 blocks                                        | Inspected as format 3 JSON                                      |
-| Narrow layout      | 390×844 emulated; event sheet 390 px; document scroll width 390                        | One column, project tree below the sheet                        |
-| 200% equivalent    | 682×700; document scroll width 672                                                     | Viewport substitution, not OS zoom                              |
-| Preview regression | Dialog opens with canvas, no error, Escape closes                                      | Scene view still works from the expanded workspace              |
+| Measurement        | Result                                                                                         | Notes                                                           |
+| ------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Editor bundle      | 271.94 kB JS / 79.35 kB gzip; 55.72 kB CSS / 9.54 kB gzip; 0.84 kB HTML / 0.47 kB gzip         | Editor, not a game runtime                                      |
+| Editor total       | 328.50 kB raw / 89.36 kB gzip                                                                  | Sum of the three assets                                         |
+| Tests              | 102 passed in 12 files, 4.95 s                                                                 | Includes v1→v3/v2→v3, catalog and event-sheet validation        |
+| `pnpm check`       | 53.0 s; 66.0 s cold cache, green                                                               | Lint, formatting, types, tests and production build             |
+| Acceptance         | 23/23 checks; zero console errors                                                              | Edge 92 at 1364×700; picker, variables, events, undo and reload |
+| Autosave document  | 3,741 B with 2 variables, 3 events and 5 blocks                                                | Inspected as format 3 JSON                                      |
+| Narrow layout      | 390×844 emulated; event sheet 390 px; document scroll width 390                                | One column, project tree below the sheet                        |
+| 200% equivalent    | 682×700; document scroll width 672                                                             | Viewport substitution, not OS zoom                              |
+| Preview regression | Dialog opens with canvas, no error, Escape closes                                              | Scene view still works from the expanded workspace              |
+| CI                 | Run [49280349463](https://github.com/GuSantanaDev/FaiscaEngine/actions/runs/49280349463) green | Ubuntu/Windows × Node 24/26, event-sheet commit `2df0672`       |
 
 The event sheet is stored and validated but not executed in the preview. Preview
 latency after a block change is still unmeasured because compilation does not

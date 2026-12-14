@@ -110,20 +110,21 @@
 **Machine:** AMD A10-5800K (2 cores / 4 threads), 16 GB RAM, Windows 10 Pro build 19045. **Browser:** Microsoft Edge 92.0.902.67 (Chromium 92.0.4515.131), local
 preview, 1364×700 effective desktop viewport.
 
-| Measurement        | Result                                                                                 |
-| ------------------ | -------------------------------------------------------------------------------------- |
-| Editor bundle      | 271.94 kB JS / 79.35 kB gzip; 55.72 kB CSS / 9.54 kB gzip; 0.84 kB HTML / 0.47 kB gzip |
-| Editor total       | 328.50 kB raw / 89.36 kB gzip                                                          |
-| Tests              | 102 passed in 12 files, 4.95 s                                                         |
-| `pnpm check`       | 53.0 s; 66.0 s cold cache, green                                                       |
-| Acceptance         | 23/23 checks, zero console errors                                                      |
-| Autosave document  | 3,741 B with 2 variables, 3 events, 5 blocks                                           |
-| Desktop layout     | 1364×700, event view and picker usable, no document overflow                           |
-| Narrow layout      | 390×844 emulated, event sheet width 390, scroll width 390                              |
-| 200% equivalent    | 682×700, scroll width 672, event sheet visible                                         |
-| Persistence        | Reload restored names, types, initial values, event order and comments                 |
-| Undo/redo          | 3 → 2 events after undo, 3 after redo                                                  |
-| Preview regression | Dialog opens with canvas, no error, Escape closes                                      |
+| Measurement        | Result                                                                                                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Editor bundle      | 271.94 kB JS / 79.35 kB gzip; 55.72 kB CSS / 9.54 kB gzip; 0.84 kB HTML / 0.47 kB gzip                                           |
+| Editor total       | 328.50 kB raw / 89.36 kB gzip                                                                                                    |
+| Tests              | 102 passed in 12 files, 4.95 s                                                                                                   |
+| `pnpm check`       | 53.0 s; 66.0 s cold cache, green                                                                                                 |
+| Acceptance         | 23/23 checks, zero console errors                                                                                                |
+| CI                 | Run [49280349463](https://github.com/GuSantanaDev/FaiscaEngine/actions/runs/49280349463) green on Ubuntu/Windows with Node 24/26 |
+| Autosave document  | 3,741 B with 2 variables, 3 events, 5 blocks                                                                                     |
+| Desktop layout     | 1364×700, event view and picker usable, no document overflow                                                                     |
+| Narrow layout      | 390×844 emulated, event sheet width 390, scroll width 390                                                                        |
+| 200% equivalent    | 682×700, scroll width 672, event sheet visible                                                                                   |
+| Persistence        | Reload restored names, types, initial values, event order and comments                                                           |
+| Undo/redo          | 3 → 2 events after undo, 3 after redo                                                                                            |
+| Preview regression | Dialog opens with canvas, no error, Escape closes                                                                                |
 
 The editor bundle is not the game runtime and is not compared with the 300 KB
 exported-runtime gate.
