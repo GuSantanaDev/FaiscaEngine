@@ -10,6 +10,7 @@ export default defineConfig({
     alias: {
       '@faisca/core': source('core'),
       '@faisca/input': source('input'),
+      '@faisca/project': source('project'),
       '@faisca/render': source('render'),
     },
   },

@@ -4,12 +4,12 @@ Faísca is an open-source 2D game engine with visual block programming, built in
 public and in phases. It aims to be approachable for beginners, pleasant for
 teams and honest about what it supports.
 
-> **Status: Phase 1 complete.** The runtime core runs: fixed 60 Hz loop,
-> deterministic ECS with object and typed-array storage, seeded RNG, keyboard
-> input, camera and a WebGL2 instanced renderer. The editor demonstrates it with
-> 10,000 moving sprites and one draw call. Creating, saving and exporting games
-> is still ahead; Phase 2 starts the minimal editor. See
-> [ROADMAP.md](ROADMAP.md).
+> **Status: Phase 2 complete.** The runtime core is joined by a minimal editor:
+> scenes, layers, objects, a draggable SVG viewport, inspector, undo/redo,
+> canonical project JSON, local autosave, file import/export and a WebGL2
+> preview. The Phase 1 runtime demo remains available in its own tab. Blocks,
+> gameplay, assets and export are still ahead; Phase 3 starts the block
+> compiler. See [ROADMAP.md](ROADMAP.md).
 
 Read this in [Português (Brasil)](README.pt-BR.md).
 
@@ -17,7 +17,8 @@ Read this in [Português (Brasil)](README.pt-BR.md).
 
 - **No lock-in.** Projects are readable text files with stable IDs, friendly to
   Git. Code and blocks live side by side.
-- **Local-first.** Editing works offline. No account is required.
+- **Local-first.** Projects are readable files stored on your machine. No
+  account, no telemetry; after the page loads, editing needs no network.
 - **Debuggable.** The runtime is designed for deterministic replay and a
   time-travel debugger, not only for pretty screenshots.
 - **Accessible.** Keyboard, screen readers, high contrast and two languages
@@ -42,10 +43,11 @@ pnpm install
 pnpm dev
 ```
 
-Open <http://localhost:5173>. The editor switches between Portuguese and English
-and includes the Phase 1 runtime demo: run or pause the scene, move the camera
-with WASD or the arrow keys, and measure a 6 s sample. No game can be created or
-saved yet.
+Open <http://localhost:5173>. The editor opens on a valid default project: add
+objects, drag them in the viewport, edit position, size and color in the
+inspector, then use **Save file** to keep a canonical JSON copy. The project is
+autosaved in the browser and survives a reload. The **Runtime demo** tab keeps
+the Phase 1 10,000-sprite benchmark. Blocks and exported games do not exist yet.
 
 Verify everything:
 
@@ -77,6 +79,7 @@ packages/
   physics/     collision and optional Box2D
   audio/       Web Audio
   input/       keyboard, mouse, touch and gamepad
+  project/     project schema, validation, IDs and canonical JSON (no DOM)
   blocks/      block definitions and compiler
   behaviors/   reusable behaviors
   editor/      Svelte 5 editor app
@@ -87,11 +90,12 @@ docs/          architecture, format, metrics and ADRs
 tests/         architecture and cross-package tests
 ```
 
-## What works after Phase 1
+## What works after Phase 2
 
 - Strict TypeScript monorepo with pnpm and Turborepo, green CI on Windows and
   Linux with Node 24 and 26.
-- Package boundaries enforced by a test: `@faisca/core` has no DOM.
+- Package boundaries enforced by a test: `@faisca/core` and `@faisca/project`
+  have no DOM dependency.
 - Fixed 60 Hz loop with interpolation, stable entity IDs, deferred structural
   changes, seeded RNG and deterministic state tests.
 - ECS with object components and numeric components backed by f32/i32/u32
@@ -99,15 +103,29 @@ tests/         architecture and cross-package tests
 - WebGL2 instanced renderer with texture batching, camera culling, high-DPI cap
   and context-loss recovery.
 - Keyboard action map with held/pressed snapshots.
+- Project format v1: prefixed UUIDv7 IDs, canonical JSON with sorted keys and a
+  final newline, validation of untrusted input, format-version gate and
+  document-wide reference checks.
+- Editor workspace: scenes, layers and object instances; SVG selection and
+  dragging; inspector; add/duplicate/delete; keyboard nudge and delete;
+  undo/redo; scene and layer visibility/locking.
+- Local-first persistence: debounced localStorage autosave, save/import of a
+  canonical `.faisca.json` file, a reload that keeps the project, and editing
+  with the network disabled after the page has loaded.
+- WebGL2 scene preview with the project resolution, background and overrides.
+- Bilingual (pt-BR/en) accessible interface with keyboard focus management,
+  a focus-trapped preview modal and Lighthouse accessibility 1.0 in Chromium 152.
 - 10,000 moving sprites with one draw call, measured at 60.0 fps on the named
   hardware; software-rendering results are published too.
-- Bilingual, accessible Svelte 5 shell; Lighthouse accessibility and best
-  practices 1.0 on the built demo.
-- 68 unit, architecture and UI tests.
+- 83 unit, architecture and UI tests.
 
 ## What does not work yet
 
-- Creating scenes and objects, inspector, save/open and autosave (Phase 2).
+- Image, audio and font assets; object definitions are solid-color rectangles.
+- The Git-oriented directory working copy; Phase 2 uses one canonical JSON
+  document for browser storage and import/export.
+- Offline cold start and PWA installation: the editor must load from a server
+  once; service-worker caching is Phase 5.
 - Blocks, validation and the compiler (Phase 3).
 - Physics, gameplay behaviors, audio, animation and particles (Phase 4).
 - Export pipeline, exported game runtime and its 300 KB size measurement
@@ -121,8 +139,9 @@ tests/         architecture and cross-package tests
 ## Documentation
 
 - [Architecture](docs/architecture.md)
-- [Project format charter](docs/format.md)
+- [Project format](docs/format.md)
 - [Metrics and benchmarks](docs/metrics.md)
+- [Phase 2 report](docs/reports/phase-2.md)
 - [Architecture decisions](docs/adr/)
 - [Roadmap](ROADMAP.md)
 - [Platform support](PLATFORMS.md)

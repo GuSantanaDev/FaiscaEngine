@@ -1,0 +1,48 @@
+{
+  "generatedAt": "2026-12-14T03:15:29.076Z",
+  "typeEditing": {
+    "typeInspector": "Tipo de objeto",
+    "effectiveWidth": 128,
+    "effectiveColor": "#abcdef",
+    "overrideWidth": 77,
+    "restoredWidth": 128,
+    "toggles": {
+      "grid": "false",
+      "snap": "true"
+    },
+    "zoomBefore": "56%",
+    "zoomAfter": "64%"
+  },
+  "sceneTabs": {
+    "count": 2,
+    "active": "Cena 1",
+    "focused": "Cena 1"
+  },
+  "download": {
+    "name": "ui-acceptance.faisca.json.crdownload",
+    "bytes": 2172,
+    "validJson": true,
+    "finalNewline": true,
+    "sortedKeys": true,
+    "projectName": "UI Acceptance"
+  },
+  "mobile": {
+    "width": 390,
+    "scrollWidth": 380,
+    "commandbar": {
+      "width": 380,
+      "height": 134
+    },
+    "workbenchColumns": "380px",
+    "stageOrder": "1",
+    "statusbar": {
+      "y": 817,
+      "height": 27
+    },
+    "inspector": {
+      "y": 1023,
+      "width": 380
+    }
+  },
+  "errors": []
+}

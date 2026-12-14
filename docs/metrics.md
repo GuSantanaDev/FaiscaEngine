@@ -5,15 +5,15 @@ the real numbers, including misses, and never change a target silently.
 
 ## Targets
 
-| Metric                                           | Target                        | Status                                           |
-| ------------------------------------------------ | ----------------------------- | ------------------------------------------------ |
-| Exported game runtime, empty scene, gzip         | under 300 KB                  | Blocked on the Phase 5 export pipeline           |
-| Moving sprites at 60 fps, desktop                | 10,000                        | Met on named hardware; software rendering misses |
-| Moving sprites at 60 fps, mid-range Android      | 3,000                         | Methodology only; not measured, no support claim |
-| Editor ready, cold cache, ordinary PC            | under 3 s                     | Not measured; Phase 2                            |
-| New project to first walking character, beginner | under 5 min                   | Not measured; Phase 8                            |
-| Preview after a block change                     | under 500 ms, state preserved | Not measured; Phase 3                            |
-| Offline editing                                  | 100% of editing features      | Not measured; Phase 2/5                          |
+| Metric                                           | Target                        | Status                                                           |
+| ------------------------------------------------ | ----------------------------- | ---------------------------------------------------------------- |
+| Exported game runtime, empty scene, gzip         | under 300 KB                  | Blocked on the Phase 5 export pipeline                           |
+| Moving sprites at 60 fps, desktop                | 10,000                        | Met on named hardware; software rendering misses                 |
+| Moving sprites at 60 fps, mid-range Android      | 3,000                         | Methodology only; not measured, no support claim                 |
+| Editor ready, cold cache, ordinary PC            | under 3 s                     | Met on named hardware: 0.62–0.89 s; Phase 2                      |
+| New project to first walking character, beginner | under 5 min                   | Not measured; Phase 8                                            |
+| Preview after a block change                     | under 500 ms, state preserved | Not measured; Phase 3                                            |
+| Offline editing                                  | 100% of editing features      | Editing works after load offline; cold start needs PWA (Phase 5) |
 
 The desktop target is met on the named GPU below only when Chromium is allowed
 to use it. On that machine the stock browser blocklists the 2012-era driver and
@@ -60,6 +60,36 @@ pnpm bench:sprites -- --runs 3 \
 Pause other animated tabs before measuring: a second tab running the same demo
 on WARP reduced one series to about 58 fps. The published series was collected
 with no other renderer active.
+
+## Phase 2 measurements
+
+**Date:** 2026-12-14 local time (reports generated 03:15Z).
+**Build:** `pnpm --filter @faisca/editor build`.
+**Machine:** AMD A10-5800K (2 cores / 4 threads), 16 GB RAM, Windows 10 Pro
+build 19045, AMD Radeon HD 7660D.
+**Browsers:** Microsoft Edge 92.0.902.67 (Chromium 92.0.4515.131) for acceptance;
+Chromium 152.0.7977.167 in-app for the Lighthouse audit and a functional run.
+
+| Measurement               | Result                                                                                            | Notes                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Cold start to interactive | 624.5 ms, 716.7 ms, 893 ms                                                                        | Fresh browser profile, local preview, measured from navigation start |
+| Editor bundle             | 182.11 kB JS / 56.90 kB gzip; 41.57 kB CSS / 7.57 kB gzip; 0.84 kB HTML / 0.47 kB gzip            | Editor, not a game runtime                                           |
+| Editor total              | 224.52 kB raw / 64.94 kB gzip                                                                     | Sum of the three assets                                              |
+| Tests                     | 83 passed in 11 files, 3.93 s                                                                     | Vitest; includes project schema and architecture checks              |
+| `pnpm check`              | 39.6 s, green                                                                                     | Lint, formatting, types, tests and production build                  |
+| Autosave round trip       | 2,149 B, SHA-256 `e0a63a1e…` identical after reload                                               | 3 instances, no selection, inspector back on the project             |
+| Canonical download        | 2,149 B, valid JSON, sorted keys, final newline                                                   | Same serializer used by autosave                                     |
+| Offline edit after load   | Add 3→4, undo 4→3, autosave 2,075 B with 3 instances                                              | Network disabled with CDP; no service worker                         |
+| Desktop layout            | 1364×700, no document overflow                                                                    | Edge 92                                                              |
+| Narrow layout             | 390×844 emulated, scroll width 380, one column, stage first                                       | Edge 92                                                              |
+| 200% equivalent           | 682×700 CSS viewport, scroll width 672, one column, stage first                                   | Viewport substitution, not OS zoom                                   |
+| Lighthouse, Chromium 152  | Accessibility 1.0, best practices 1.0, SEO 1.0, 0 failures                                        | Empty project and stacked layout                                     |
+| Accessibility tree        | 219 nodes; 236 with the modal open and one dialog named “Pré-visualização da cena”; 0 after close | Focus trap and Escape restore checked                                |
+| Browser console errors    | 0                                                                                                 | Acceptance, UI, accessibility and persistence runs                   |
+
+The cold-start number is the time until the Add object command is interactive in
+a fresh profile against a warm local preview server. It is not a CDN or cold
+network measurement. The 893 ms run is included as a noisy outlier.
 
 ## Phase 1 measurements
 
@@ -156,11 +186,13 @@ targets were explicitly **not measured**.
    textures, blend modes and atlas packing still to measure.
 3. **Android sprites:** methodology above; no device yet.
 4. **Editor cold start:** fresh browser profile, empty service-worker cache,
-   local project; time to interactive. Phase 2.
+   local project; time to interactive. Measured in Phase 2 at 0.62–0.89 s on the
+   named hardware; repeat on each release.
 5. **Preview latency:** edit one block, measure compile + hot-swap + first frame;
    state preservation checked. Phase 3.
 6. **Offline audit:** every editing command works with the network disabled.
-   Phase 2/5.
+   Partial in Phase 2: editing works after load; offline cold start and PWA
+   installation remain Phase 5.
 
 ## CI gates
 

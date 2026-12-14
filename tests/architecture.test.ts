@@ -28,11 +28,22 @@ const allowedRuntimeEdges: Record<string, readonly string[]> = {
   physics: ['core'],
   audio: ['core'],
   input: ['core'],
+  project: [],
   blocks: [],
   behaviors: ['core'],
   exporters: ['core', 'blocks'],
   'plugin-sdk': [],
-  editor: ['core', 'render', 'physics', 'audio', 'input', 'blocks', 'behaviors', 'plugin-sdk'],
+  editor: [
+    'core',
+    'render',
+    'physics',
+    'audio',
+    'input',
+    'project',
+    'blocks',
+    'behaviors',
+    'plugin-sdk',
+  ],
 };
 
 const domGlobals = new Set([

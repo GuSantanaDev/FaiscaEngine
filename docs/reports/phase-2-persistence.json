@@ -1,0 +1,119 @@
+{
+  "generatedAt": "2026-12-14T03:15:16.433Z",
+  "coldStart": {
+    "readyAt": 716.7000000001863,
+    "domContentLoaded": 680.2999999998137,
+    "load": 686.0999999996275,
+    "transferSize": 1140,
+    "title": "Fa├¡sca ÔÇö Fase 2 ÔÇö Editor",
+    "wallClockMs": 637,
+    "note": "fresh browser profile, local Vite preview, app ready when Add object is interactive"
+  },
+  "first": {
+    "defaultTab": "true",
+    "title": "Fa├¡sca ÔÇö Fase 2 ÔÇö Editor",
+    "lang": "pt-BR",
+    "editorHeading": "Crie sua cena",
+    "initialRows": 0,
+    "rowsAfterAdd": 3,
+    "drag": {
+      "beforeX": 640,
+      "afterX": 726.4810791015625,
+      "beforeY": 360,
+      "afterY": 417.654052734375
+    },
+    "dragUndoX": 640,
+    "keyboard": {
+      "before": 640,
+      "after": 641,
+      "focused": true
+    },
+    "delete": {
+      "before": 3,
+      "after": 2,
+      "undo": 3
+    },
+    "inspector": {
+      "x": 123,
+      "color": "#123456"
+    },
+    "projectRenamed": "Phase 2 Check",
+    "scenes": {
+      "before": 1,
+      "after": 2,
+      "afterDelete": 1
+    },
+    "layers": {
+      "before": 1,
+      "after": 2
+    },
+    "preview": {
+      "canvas": true,
+      "webgl2": true,
+      "error": false
+    },
+    "runtimeTab": {
+      "selected": "true",
+      "measureReady": true
+    },
+    "afterTabRows": 3,
+    "englishHeading": "Build your scene",
+    "final": {
+      "rows": 3,
+      "projectName": "Phase 2 Check",
+      "selectedRows": 0
+    },
+    "saved": {
+      "formatVersion": 1,
+      "projectName": "Phase 2 Check",
+      "scenes": 1,
+      "instances": 3,
+      "layers": 1,
+      "firstInstanceX": 123,
+      "color": "#123456",
+      "canonicalSorted": true,
+      "finalNewline": true
+    }
+  },
+  "persistence": {
+    "beforeBytes": 2149,
+    "beforeHash": "e0a63a1eb6f1fbb0e473cfc043d4990dfb8e1f78fac4586cbb758b9cb5ab95d9",
+    "afterBytes": 2149,
+    "afterHash": "e0a63a1eb6f1fbb0e473cfc043d4990dfb8e1f78fac4586cbb758b9cb5ab95d9",
+    "byteIdentical": true,
+    "reload": {
+      "rows": 3,
+      "projectName": "Phase 2 Check",
+      "scenes": 1,
+      "selectedRows": 0,
+      "inspector": "Projeto",
+      "firstX": 123,
+      "savedName": "Phase 2 Check",
+      "savedInstances": 3
+    }
+  },
+  "offline": {
+    "before": 3,
+    "rowsAdded": 1,
+    "undoRestored": 3,
+    "serviceWorkers": 0,
+    "supported": true,
+    "savedBytes": 2149,
+    "online": false
+  },
+  "download": {
+    "name": "phase-2-check.faisca.json",
+    "bytes": 2149,
+    "validJson": true,
+    "finalNewline": true,
+    "sortedKeys": true
+  },
+  "imported": {
+    "projectName": "Imported Check",
+    "rows": 3
+  },
+  "screenshots": [
+    "C:\\Users\\Gustavo\\AppData\\Local\\Temp\\opencode\\phase2-editor.png",
+    "C:\\Users\\Gustavo\\AppData\\Local\\Temp\\opencode\\phase2-editor-persisted.png"
+  ]
+}

@@ -10,6 +10,7 @@
     "paths": {
       "@faisca/core": ["./packages/core/src/index.ts"],
       "@faisca/input": ["./packages/input/src/index.ts"],
+      "@faisca/project": ["./packages/project/src/index.ts"],
       "@faisca/render": ["./packages/render/src/index.ts"]
     }
   },

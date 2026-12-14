@@ -6,6 +6,7 @@
     { "path": "./packages/physics" },
     { "path": "./packages/audio" },
     { "path": "./packages/input" },
+    { "path": "./packages/project" },
     { "path": "./packages/blocks" },
     { "path": "./packages/behaviors" },
     { "path": "./packages/exporters" },

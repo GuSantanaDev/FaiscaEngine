@@ -1,6 +1,7 @@
 # ADR-0005: Project format charter
 
-- **Status:** Accepted
+- **Status:** Accepted; the Phase 2 interchange file is refined by
+  [ADR-0009](0009-phase-2-project-document.md)
 - **Date:** 2026-12-13
 - **Deciders:** Faísca maintainers
 

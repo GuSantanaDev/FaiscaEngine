@@ -15,6 +15,7 @@
     "paths": {
       "@faisca/core": ["../core/src/index.ts"],
       "@faisca/input": ["../input/src/index.ts"],
+      "@faisca/project": ["../project/src/index.ts"],
       "@faisca/render": ["../render/src/index.ts"]
     }
   },

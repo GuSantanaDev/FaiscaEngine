@@ -4,9 +4,11 @@ Faísca is a 2D game engine with visual block programming. Phase 0 is accepted:
 `pnpm check` is green locally and in GitHub Actions on Ubuntu/Windows with Node
 24/26. Phase 1 (runtime core) is accepted: the fixed 60 Hz loop, deterministic
 ECS with object and typed-array components, seeded RNG, input, camera and WebGL2
-instanced renderer run in the editor demo at 10,000 sprites. The project editor,
-blocks, gameplay and export do not exist yet; the game creation workflow starts
-in Phase 2.
+instanced renderer run in the editor demo at 10,000 sprites. Phase 2 (minimal
+editor) is accepted: `@faisca/project` format v1, scenes, layers, object
+instances, inspector, undo/redo, canonical JSON, local autosave, import/export,
+a bilingual accessible workspace and a WebGL2 preview. Blocks, gameplay and
+export do not exist yet; Phase 3 starts the block compiler.
 
 ## Current decisions
 
@@ -18,8 +20,11 @@ in Phase 2.
 - Toolchain: pnpm 12, Node 24+ (26 LTS recommended), TypeScript 6.0,
   Turborepo, Vite, Vitest, ESLint, Prettier.
 - No Blockly, Tauri or Box2D dependency is installed yet. `@faisca/core`,
-  `@faisca/input` and `@faisca/render` are implemented; the other runtime
-  packages are still skeletons.
+  `@faisca/input`, `@faisca/render` and `@faisca/project` are implemented; the
+  other runtime packages are still skeletons.
+- The editor is a dark, desktop-first workspace that stacks below 900 px. It
+  keeps the pt-BR/en catalogs in parity and must stay keyboard and screen-reader
+  accessible; the preview is a focus-trapped modal.
 
 ## Commands
 

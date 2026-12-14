@@ -1,0 +1,122 @@
+{
+  "generatedAt": "2026-12-14T03:15:42.615Z",
+  "basics": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/92.0.4515.131 Safari/537.36 Edg/92.0.902.67",
+    "lang": "pt-BR",
+    "title": "Faísca — Fase 2 — Editor",
+    "typeName": "Retângulo 0",
+    "projectName": "Meu jogo",
+    "rows": 0
+  },
+  "dialog": {
+    "present": true,
+    "role": "dialog",
+    "modal": "true",
+    "labelledby": "preview-title",
+    "label": "Pré-visualização da cena",
+    "focusInside": true,
+    "active": "Fechar pré-visualização"
+  },
+  "trap": {
+    "focusInside": true,
+    "active": "Fechar pré-visualização"
+  },
+  "escape": {
+    "closed": true,
+    "focusRestored": true,
+    "active": "preview"
+  },
+  "axBefore": {
+    "nodeCount": 219,
+    "dialogCount": 0,
+    "dialogNames": [],
+    "tabCount": 3,
+    "tablistCount": 2,
+    "headingNames": [
+      "Faísca — Fase 2 — Editor",
+      "Crie sua cena",
+      "Cena editável",
+      "Objeto selecionado",
+      "PROJETO",
+      "CAMADAS",
+      "INSTÂNCIA",
+      "TRANSFORMAÇÃO",
+      "APARÊNCIA",
+      "TIPO COMPARTILHADO",
+      "CENAS",
+      "TIPOS DE OBJETO"
+    ],
+    "buttonCount": 37,
+    "sliderCount": 0,
+    "textboxCount": 3
+  },
+  "axOpen": {
+    "nodeCount": 236,
+    "dialogCount": 1,
+    "dialogNames": ["Pré-visualização da cena"],
+    "tabCount": 3,
+    "tablistCount": 2,
+    "headingNames": [
+      "Faísca — Fase 2 — Editor",
+      "Crie sua cena",
+      "Cena editável",
+      "Objeto selecionado",
+      "PROJETO",
+      "CAMADAS",
+      "Pré-visualização da cena",
+      "INSTÂNCIA",
+      "TRANSFORMAÇÃO",
+      "APARÊNCIA",
+      "TIPO COMPARTILHADO",
+      "CENAS"
+    ],
+    "buttonCount": 39,
+    "sliderCount": 0,
+    "textboxCount": 3
+  },
+  "axAfter": {
+    "nodeCount": 189,
+    "dialogCount": 0,
+    "dialogNames": [],
+    "tabCount": 3,
+    "tablistCount": 2,
+    "headingNames": [
+      "Faísca — Fase 2 — Editor",
+      "Crie sua cena",
+      "Cena editável",
+      "Projeto",
+      "PROJETO",
+      "CAMADAS",
+      "CONFIGURAÇÕES DO PROJETO",
+      "APRESENTAÇÃO",
+      "CENAS",
+      "TIPOS DE OBJETO",
+      "OBJETOS NA CENA"
+    ],
+    "buttonCount": 34,
+    "sliderCount": 0,
+    "textboxCount": 4
+  },
+  "offline": {
+    "before": 3,
+    "added": 4,
+    "undone": 3,
+    "autosaveBytes": 2075,
+    "autosaveInstances": 3,
+    "online": false
+  },
+  "zoom200": {
+    "width": 682,
+    "scrollWidth": 672,
+    "workspaceColumns": 1,
+    "stageOrder": "1",
+    "statusbarVisible": true,
+    "inspectorWidth": 672
+  },
+  "reducedMotion": {
+    "matches": true,
+    "transitionDuration": "1e-05s",
+    "animationDuration": "1e-05s"
+  },
+  "errors": []
+}

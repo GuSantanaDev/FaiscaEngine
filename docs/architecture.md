@@ -1,10 +1,10 @@
 # Architecture
 
-**Status:** Phase 1 accepted (2026-12-13). `@faisca/core`, `@faisca/input` and
-`@faisca/render` are implemented and the editor embeds a runtime demo. The
-project editor, blocks, gameplay, physics, audio, plugins and export are still
-planned; this document records both what exists and the constraints for later
-phases.
+**Status:** Phase 2 accepted (2026-12-14). `@faisca/core`, `@faisca/input`,
+`@faisca/render` and `@faisca/project` are implemented. The editor creates and
+saves scenes and objects, autosaves locally and previews the scene with WebGL2.
+Blocks, gameplay, physics, audio, plugins and export are still planned; this
+document records both what exists and the constraints for later phases.
 
 ## Goals
 
@@ -31,6 +31,7 @@ graph TD
   physics["@faisca/physics<br/>collision · Box2D"]
   audio["@faisca/audio<br/>Web Audio"]
   input["@faisca/input<br/>keyboard · touch · gamepad"]
+  project["@faisca/project<br/>model · validation · JSON"]
   blocks["@faisca/blocks<br/>definitions · compiler"]
   behaviors["@faisca/behaviors<br/>reusable behaviors"]
   exporters["@faisca/exporters<br/>build pipeline"]
@@ -41,6 +42,7 @@ graph TD
   editor --> physics
   editor --> audio
   editor --> input
+  editor --> project
   editor --> blocks
   editor --> behaviors
   editor --> sdk
@@ -51,13 +53,11 @@ graph TD
   behaviors --> core
   exporters --> core
   exporters --> blocks
+  exporters --> project
 
-  project["@faisca/project<br/>Phase 2"]:::future
   runtime["@faisca/runtime<br/>facade"]:::future
   cli["@faisca/cli<br/>Phase 5"]:::future
 
-  editor --> project
-  exporters --> project
   cli --> project
   cli --> exporters
   runtime --> core
@@ -71,24 +71,26 @@ graph TD
   classDef future fill:#f6e3d8,stroke:#b33a12,stroke-dasharray: 4 3;
 ```
 
-`project`, `runtime` and `cli` are planned and will be added by ADR when their
-phase starts. Until then, they are not workspace packages. `core`, `input` and
-`render` are implemented; the remaining runtime packages are still skeletons.
+`runtime` and `cli` are planned and will be added by ADR when their phase
+starts. Until then, they are not workspace packages. `core`, `input`, `render`
+and `project` are implemented; the remaining runtime packages are still
+skeletons. `project` is pure and depends on nothing in the workspace.
 
 ## Boundaries
 
-| Package      | May depend on                      | Must never depend on           |
-| ------------ | ---------------------------------- | ------------------------------ |
-| `core`       | nothing                            | DOM, render, editor, framework |
-| `render`     | `core`                             | editor                         |
-| `physics`    | `core`                             | editor, render                 |
-| `audio`      | `core`                             | editor                         |
-| `input`      | `core`                             | editor                         |
-| `blocks`     | nothing (pure)                     | DOM, editor, runtime           |
-| `behaviors`  | `core`                             | editor                         |
-| `exporters`  | `core`, `blocks`, project (future) | editor                         |
-| `plugin-sdk` | types only                         | implementations, editor        |
-| `editor`     | runtime packages, blocks, project  | — (top of the graph)           |
+| Package      | May depend on                     | Must never depend on           |
+| ------------ | --------------------------------- | ------------------------------ |
+| `core`       | nothing                           | DOM, render, editor, framework |
+| `render`     | `core`                            | editor                         |
+| `physics`    | `core`                            | editor, render                 |
+| `audio`      | `core`                            | editor                         |
+| `input`      | `core`                            | editor                         |
+| `project`    | nothing (pure)                    | DOM, editor, runtime, renderer |
+| `blocks`     | nothing (pure)                    | DOM, editor, runtime           |
+| `behaviors`  | `core`                            | editor                         |
+| `exporters`  | `core`, `blocks`, `project`       | editor                         |
+| `plugin-sdk` | types only                        | implementations, editor        |
+| `editor`     | runtime packages, blocks, project | — (top of the graph)           |
 
 The architecture test enforces the runtime-to-editor rule and the no-DOM rule
 for `core`. New edges require an ADR and an update to the test.
@@ -190,19 +192,34 @@ static ESM game bundle
 
 ## Project data flow
 
-1. The editor opens a project directory or an in-memory copy (File System Access
-   API where available, with an import/export fallback).
-2. The project is validated and migrated to the current format version.
-3. Editing produces commands with undo/redo; autosave writes recoverable
-   snapshots.
-4. Preview compiles changed blocks incrementally and preserves simulation state
-   where safe.
-5. Export cooks assets, tree-shakes runtime modules and packages the target.
+1. The Phase 2 editor opens the autosaved document from localStorage, or starts
+   a valid default project when no snapshot exists.
+2. Imported JSON is untrusted: it is parsed, migrated to the current format and
+   validated before any state is mutated.
+3. Editing produces commands with undo/redo. A debounced autosave writes the
+   canonical document; a `beforeunload` flush protects the last edit. Export and
+   import use the same canonical serializer and validator.
+4. Preview renders the current scene with the WebGL2 renderer. Block compilation
+   and incremental simulation state arrive in later phases.
+5. The directory working copy, asset cooking, tree-shaken exports and the CLI
+   are introduced in later phases.
 6. The debugger records input ticks and state hashes; a replay can reproduce a
    bug and point to the responsible block.
 
-The project format is described in [format.md](format.md). The full schema is a
-Phase 2 deliverable.
+The Phase 2 editor is a Svelte workspace with a title bar (Editor and Runtime
+tabs), command bar, project tree, layer dock, scene tabs, a ruler viewport with
+selection and dragging, a tabbed inspector and a status bar. The project model,
+validation, canonical JSON and structural operations live in the pure
+`@faisca/project` package. Keyboard users can select objects in the list, nudge
+with arrows (Shift for 10 px), delete with Delete/Backspace and undo with
+Ctrl/Cmd+Z. The same operations are available from the inspector. The preview is
+a focus-trapped modal that closes on Escape and restores focus. Layouts stack
+below 900 CSS px, there is no horizontal overflow at 390 px, and reduced-motion
+preferences disable transitions. Strings live in pt-BR and en catalogs kept in
+parity by a test.
+
+The project format is described in [format.md](format.md) and
+[ADR-0009](adr/0009-phase-2-project-document.md).
 
 ## Security model
 
@@ -214,11 +231,12 @@ Phase 2 deliverable.
 - Signing keys, store credentials and AI keys never enter the repository.
 - Exported games are static code; remote code loading is opt-in and explicit.
 
-## Phase 0 and Phase 1 scope
+## Phase scope
 
 Phase 0 contains the package skeletons, the accessible editor shell, the i18n
 foundation and the architecture tests. Phase 1 implements the fixed loop, the
 object and typed-array ECS, scenes, seeded RNG, keyboard input, camera and the
-WebGL2 instanced renderer, demonstrated by the 10,000-sprite scene in the
-editor. No block compiler, gameplay system or exporter exists yet. Phase 2 adds
-the project model, scenes, objects, inspector, save/open and preview.
+WebGL2 instanced renderer, demonstrated by the 10,000-sprite scene. Phase 2 adds
+the pure project model, canonical JSON, validation, scenes, layers, objects,
+inspector, undo/redo, autosave, import/export and the WebGL2 preview. No block
+compiler, gameplay system, asset pipeline or exporter exists yet.

@@ -307,6 +307,9 @@ importers:
       '@faisca/input':
         specifier: workspace:*
         version: link:../input
+      '@faisca/project':
+        specifier: workspace:*
+        version: link:../project
       '@faisca/render':
         specifier: workspace:*
         version: link:../render
@@ -341,6 +344,8 @@ importers:
   packages/physics: {}
 
   packages/plugin-sdk: {}
+
+  packages/project: {}
 
   packages/render: {}
 

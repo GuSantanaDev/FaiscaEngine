@@ -40,12 +40,28 @@ documented; it is **not measured** and makes no support claim.
 - [Raw benchmark](docs/reports/phase-1-hardware.json)
 - [Metrics](docs/metrics.md)
 
-## Phase 2 — Minimal editor
+## Phase 2 — Minimal editor (accepted 2026-12-14)
 
 Scenes, layers, objects, inspector, selection, save/open, autosave and preview.
 Local-first storage and a Git-friendly project format.
 
 **Gate:** create a scene, add objects, close and reopen without data loss.
+**Met.**
+
+**Result:** the editor creates scenes, layers and solid-color object instances.
+Selection, drag, keyboard nudge, duplicate/delete, undo/redo, shared-type editing,
+inspector overrides, layer visibility/locking, scene tabs and a WebGL2 preview
+work in pt-BR and en. The canonical document autosaves to localStorage and
+survives a reload byte for byte; import and export use the same validator and
+serializer. Browser runs in Edge 92/Chromium 92 and Chromium 152 passed with zero
+console errors; Chromium 152 scored 1.0 in accessibility, best practices and SEO
+on the Lighthouse audit. Editor cold start measured 0.62–0.89 s on the named
+hardware, below the 3 s target. Offline reload and PWA installation are not
+available yet; editing works with the network disabled after the app has loaded.
+
+- [Phase 2 report](docs/reports/phase-2.md)
+- [ADR-0009](docs/adr/0009-phase-2-project-document.md)
+- [Metrics](docs/metrics.md)
 
 ## Phase 3 — Blocks and compiler
 

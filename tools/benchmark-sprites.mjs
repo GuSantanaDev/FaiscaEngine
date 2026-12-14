@@ -319,6 +319,15 @@ function pageScript(sprites, runs) {
       return null;
     };
 
+    const runtimeTab = await waitFor(
+      () => document.querySelector('[data-action="runtime-tab"]'),
+      15000,
+    );
+
+    if (runtimeTab) {
+      runtimeTab.click();
+    }
+
     const measureButton = await waitFor(
       () => document.querySelector('[data-action="measure"]'),
       15000,

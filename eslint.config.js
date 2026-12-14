@@ -9,7 +9,13 @@ import svelteConfig from './packages/editor/svelte.config.js';
 
 export default defineConfig(
   {
-    ignores: ['**/dist/**', '**/node_modules/**', '**/.turbo/**', '**/coverage/**'],
+    ignores: [
+      '**/dist/**',
+      '**/node_modules/**',
+      '**/.turbo/**',
+      '**/coverage/**',
+      'Construct 2/**',
+    ],
   },
   js.configs.recommended,
   ts.configs.recommended,
